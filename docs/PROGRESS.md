@@ -515,3 +515,8 @@ Reading:
 
 ### Edge model: secondary sets (job 42871 finished 24 Nov 22:00, 1 d 10 h)
 Old 20 patients (lits + lits_ext), edge vs control: PSNR 30.91 vs 30.90 and 31.63 vs 31.62; per-tumour Dice 0.583 vs 0.582 and 0.343 vs 0.339; identical detection counts. Confirms the fresh-set verdict: edge = control. fp16 weights kept on the DGX at results/ct_mamba_edge/best_fp16.pth (not committed). Home 41 GB.
+
+### Report for the professor (2 Dec): docs/report/LDCT_Final_Report.pdf (7 pages)
+- Paper-protocol re-scoring (job 45540, scripts/paper_protocol.py): under CT-Mamba's own scoring our quarter-dose input = 42.3509 dB / RMSE 31.9809, identical to CT-Mamba paper Table 6 (L506); our CT-Mamba 47.29 vs paper 47.28; final model 47.29 / 0.9839. CTformer (3 mm) and CoreDiff (own simulation, unnamed patient) blocks are not like-for-like.
+- Raw 512x512 slices (job 45545, LDCT_ONLY_SLICES filter): docs/report/figures/raw/ (L506 0430/0460/0490; full, quarter, final model, 2D refiner, CT-Mamba).
+- Correction: final model vs CTformer Dice on lits_fresh, recomputed (scripts/control_paired.py, seed 0): +0.0108, CI [-0.0000006, +0.0227], Wilcoxon p 0.042 -> BORDERLINE, not significant under the fixed two-part rule (earlier note said CI [+0.0001, ...]).

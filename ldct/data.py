@@ -125,7 +125,14 @@ def test_set_pairs(test_set):
         patients = [p for p in patients if p in keep]
         if not patients:
             raise ValueError(f"LDCT_ONLY_PATIENTS={only} matches no patient of this test set")
-    return list_pairs(root, patients)
+    pairs = list_pairs(root, patients)
+    only_sl = os.environ.get("LDCT_ONLY_SLICES")  # report job: a few named slices only (2D models; no slice context)
+    if only_sl:
+        keep = set(only_sl.split(","))
+        pairs = [p for p in pairs if os.path.splitext(os.path.basename(p[0]))[0] in keep]
+        if not pairs:
+            raise ValueError(f"LDCT_ONLY_SLICES={only_sl} matches no slice of this test set")
+    return pairs
 
 
 class PatchPairs(Dataset):
