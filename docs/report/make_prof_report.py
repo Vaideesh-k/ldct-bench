@@ -104,6 +104,25 @@ def image_page(pdf, S, k, roi, title):
     pdf.savefig(fig); plt.close(fig)
 
 
+def raw_page(pdf, S, k):
+    """Raw full slices side by side: no crop, no zoom, native 512 x 512 pixels (interpolation off)."""
+    names = [("full_dose", "Normal dose (full dose)"), ("quarter_dose", "Quarter dose (input)"),
+             ("ct_mamba_refiner", "2D refiner output"), ("ct_mamba_control", "OUR FINAL MODEL output")]
+    fig = page(pdf, f"Raw images side by side: Mayo test patient L506, slice {k}",
+               "Unprocessed 512 x 512 slices exactly as the models output them (soft-tissue window -160..240 HU, "
+               "no crop, no zoom, no smoothing). L506 was never used for training.")
+    full = np.clip(np.load(os.path.join(S, f"full_dose_L506_{k}.npy")), -160, 240)
+    for j, (n, lab) in enumerate(names):
+        im = np.load(os.path.join(S, f"{n}_L506_{k}.npy"))
+        ax = fig.add_axes([0.015 + j * 0.2475, 0.17, 0.2375, 0.62])
+        ax.imshow(im, cmap="gray", vmin=-160, vmax=240, interpolation="none"); ax.set_xticks([]); ax.set_yticks([])
+        ax.set_title(lab, fontsize=11.5, fontweight="bold", color=ORANGE if n == "ct_mamba_control" else INK, pad=8)
+        sub = "reference" if n == "full_dose" else \
+            f"PSNR {10 * np.log10(400 ** 2 / np.mean((np.clip(im, -160, 240) - full) ** 2)):.2f} dB vs full dose"
+        ax.set_xlabel(sub, fontsize=9.5, color=INK2, labelpad=6)
+    pdf.savefig(fig, dpi=300); plt.close(fig)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--slices", required=True)
@@ -129,11 +148,11 @@ def main():
                             "printed in the CT-Mamba paper (page 4)."),
             ("Protocol check", f"Our quarter-dose input scores {q['ct_mamba']['psnr']:.4f} dB / RMSE {q['ct_mamba']['rmse']:.4f}, the paper prints "
                                f"42.3509 / 31.9809: same data, same scoring, so the comparison is like-for-like."),
-            ("Images", "Normal dose, quarter dose, CT-Mamba, 2D refiner and our final model on liver slices of the Mayo test patient (pages 5-6)."),
+            ("Images", "Zoomed comparisons (pages 5-6) and raw full slices side by side: full dose, quarter dose, refiner, final model (pages 7-9)."),
             ("Tumours (main goal)", f"On 10 never-used LiTS patients (240 tumours) our model has the best tumour Dice of all denoisers "
                                     f"({det['ct_mamba_control']['dice']:.3f} vs CT-Mamba {det['ct_mamba']['dice']:.3f}, CTformer "
                                     f"{det['ctformer']['dice']:.3f}). Clearly significant vs CT-Mamba and CoreDiff; vs CTformer borderline "
-                                    "(p = 0.042, CI touches 0). Highest LiTS PSNR of all inputs (page 7)."),
+                                    "(p = 0.042, CI touches 0). Highest LiTS PSNR of all inputs (page 10)."),
         ]
         y = 0.64
         for h, t in lines:
@@ -177,6 +196,8 @@ def main():
         for spec in args.rois.split(","):
             k, r0, c0, s = spec.split(":")
             image_page(pdf, args.slices, k, (int(r0), int(c0), int(s)), "Example output: normal dose vs quarter dose vs ours")
+        for k in ("0460", "0430", "0490"):
+            raw_page(pdf, args.slices, k)
 
         # ---- 7. tumour results
         fig = page(pdf, "Main goal: small liver tumours (10 never-used LiTS patients)",
