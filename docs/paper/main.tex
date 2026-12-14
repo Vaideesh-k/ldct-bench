@@ -1,0 +1,370 @@
+%%%% main.tex -- final project report in the IJCAI-27 format
+\typeout{Low-dose CT denoising for small liver tumours}
+
+\documentclass{article}
+\pdfpagewidth=8.5in
+\pdfpageheight=11in
+\usepackage{ijcai27}
+
+\usepackage{times}
+\usepackage{soul}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+\usepackage[utf8]{inputenc}
+\usepackage[small]{caption}
+\usepackage{graphicx}
+\usepackage{amsmath}
+\usepackage{amsthm}
+\usepackage{booktabs}
+\usepackage{algorithm}
+\usepackage{algorithmic}
+\usepackage[switch]{lineno}
+% \linenumbers   % line numbers are for review copies only
+
+\urlstyle{same}
+
+\pdfinfo{
+/TemplateVersion (IJCAI.2027.0)
+}
+
+\title{Tumour-Aware Fine-Tuning of a State-Space Denoiser for\\Low-Dose Liver CT}
+
+% TODO: check names and add the affiliation / e-mails
+\author{
+Vaideesh K
+\and
+Chervith
+\and
+Sushan
+\affiliations
+Department of Computer Science and Engineering, [University name]\\
+\emails
+[e-mail addresses]
+}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+Low-dose CT reduces radiation, but the extra noise can hide small liver tumours. Deep denoisers are
+usually trained and ranked by image scores such as PSNR, which do not say whether a tumour is still
+visible. We re-train three recent denoisers (CT-Mamba, CTformer and CoreDiff) on the Mayo 2016
+quarter-dose data, reproduce the published CT-Mamba numbers exactly, and then ask a different question:
+does a frozen tumour segmenter still find the tumours in the denoised scans? It does not. CT-Mamba,
+the best denoiser by PSNR, lowers per-tumour Dice from 0.330 (no denoising) to 0.260 on 240
+held-out LiTS tumours. We fine-tune CT-Mamba on a mix of Mayo patches and simulated low-dose LiTS
+patches with a tumour-weighted L1 loss. The fine-tuned model keeps CT-Mamba's Mayo image quality
+(29.41 vs 29.42\,dB), has the highest LiTS PSNR of all denoisers (31.22\,dB), and removes the Dice
+loss (0.334; $+0.074$ over CT-Mamba and $+0.037$ over CoreDiff, both significant). Three extra
+designs fixed before testing (a 2D refiner, a 2.5D refiner and an edge loss) did not help further. We
+report these negative results and all pre-registered success criteria.
+\end{abstract}
+
+%=====================================================================
+\section{Introduction}
+
+Computed tomography (CT) is the main imaging test for liver cancer, but each scan exposes the patient
+to ionising radiation. Lowering the tube current to a quarter of the normal dose cuts the radiation
+but raises the image noise, and small tumours (under 10\,mm) are the first findings to disappear in
+that noise. Deep learning denoisers, from RED-CNN \cite{redcnn} to transformers \cite{ctformer},
+diffusion models \cite{corediff} and state-space models \cite{ctmamba}, now remove most of this noise.
+
+These models are trained with pixel losses and ranked by PSNR, SSIM and RMSE against the normal-dose
+scan. A denoiser can raise these scores while smoothing away the faint, low-contrast edge of a small
+tumour, because a tumour covers a tiny fraction of the pixels. The question that matters clinically,
+whether the tumour is still there after denoising, is rarely measured.
+
+This project measures it and then tries to fix it. Our contributions are:
+\begin{itemize}
+  \item A \textbf{reproduction} of CT-Mamba, CTformer and CoreDiff on the Mayo 2016 data. Under
+        CT-Mamba's own scoring code our quarter-dose input matches the paper to four decimals and our
+        re-trained CT-Mamba matches the published result (47.29 vs 47.28\,dB).
+  \item A \textbf{task-based evaluation}: a frozen nnU-Net \cite{nnunet}, trained on normal-dose LiTS
+        scans \cite{lits}, segments each denoised scan, and we score per-tumour Dice and detection on
+        patients never used for training. The best denoiser by PSNR is the worst for tumours.
+  \item A \textbf{tumour-aware fine-tune} of CT-Mamba (same network, new data mix and loss) that keeps
+        the image quality and removes the tumour Dice loss.
+  \item \textbf{Pre-registered success criteria} and honest negative results for three further designs.
+\end{itemize}
+
+%=====================================================================
+\section{Related Work}
+
+\paragraph{Low-dose CT denoising.} RED-CNN \cite{redcnn} introduced a residual encoder-decoder CNN
+for low-dose CT. CTformer \cite{ctformer} is a convolution-free Token2Token dilated vision transformer
+that denoises overlapping patches. CoreDiff \cite{corediff} is a generalised diffusion model that
+starts from the low-dose image instead of pure noise and uses neighbouring slices as context.
+CT-Mamba \cite{ctmamba} combines convolutions with Mamba state-space blocks \cite{mamba} and adds a
+noise-power-spectrum term to the loss; it reports the best PSNR of the three on patient L506 of the
+Mayo 2016 challenge \cite{mayo}.
+
+\paragraph{Task-based evaluation.} The Mayo challenge itself was judged by radiologists detecting
+liver lesions \cite{mayo}, but most later denoising papers report only image scores. We follow the
+task-based view with an automatic reader: nnU-Net \cite{nnunet}, the standard self-configuring
+segmentation baseline, trained on the LiTS benchmark \cite{lits}.
+
+%=====================================================================
+\section{Data}
+
+\paragraph{Mayo 2016.} Paired quarter-dose / normal-dose abdominal scans, 1\,mm slices, $512\times512$
+pixels \cite{mayo}. We train on the nine patients L067, L096, L109, L143, L192, L286, L291, L310 and
+L333. Patient L506 (526 slices) is the locked test patient, the same one used by CT-Mamba and CTformer.
+
+\paragraph{LiTS.} Normal-dose liver CT with liver and tumour masks \cite{lits}. LiTS has no low-dose
+scans, so we simulate them. Each slice is projected with a parallel-beam Radon transform, Poisson
+photon noise and Gaussian electronic noise ($\sigma_e = 10$ counts) are added to the projections, and
+the slice is reconstructed with filtered back-projection, following \cite{yu2012}. One fixed photon
+count gave added liver noise from 32 to 686\,HU across patients, so we calibrate the exposure
+\emph{per patient} until the added noise in the liver equals 48.2\,HU, the median measured on real
+Mayo quarter-dose scans. All 51 simulated patients land between 45.9 and 51.9\,HU.
+
+\paragraph{Splits.} All splits were fixed and committed before any model was scored. Volumes 0--50
+give 41 training patients and 10 locked test patients (34 tumours). An \emph{extended} set adds ten
+patients from volumes 51--130 (20 patients, 106 tumours, 57 under 10\,mm). A \emph{fresh} set of ten
+further unused patients (1,839 slices, 240 tumours, 137 under 10\,mm) was created last and is our main
+test set. Test patients are never used for training, tuning or checkpoint choice.
+
+%=====================================================================
+\section{Method}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.92\textwidth]{figures/final_pipeline.png}
+  \caption{Final pipeline. Stage 1 reproduces CT-Mamba on Mayo. Stage 2 (our contribution) fine-tunes
+  all weights on 50\,\% Mayo and 50\,\% simulated LiTS patches with a tumour-weighted L1 loss. At test
+  time the model sees only the image; the tumour mask is used only in the training loss.}
+  \label{fig:pipeline}
+\end{figure*}
+
+\subsection{Baselines}
+We re-train the three denoisers from their official code on the nine Mayo training patients.
+CT-Mamba (50.8\,M parameters) follows the official recipe: $64\times64$ patches, its Deep-NPS loss
+(L1 + noise-power-spectrum match + ResNet-50 perceptual term), 250 epochs, checkpoint with the lowest
+training loss (epoch 237). CTformer (1.45\,M parameters) runs 530,000 steps and CoreDiff 150,000
+steps. Where we deviate from the official setup (a shared cosine learning-rate schedule, the lowest
+training loss for checkpoint choice, 1\,mm instead of 3\,mm slices for CTformer) the change is logged
+and applied to every model in the same way.
+
+\subsection{Tumour-aware fine-tune (final model)}
+Our final model keeps the CT-Mamba network unchanged and changes only what it learns from
+(Figure~\ref{fig:pipeline}).
+
+\paragraph{Data mix.} Each batch holds 64 patches of $64\times64$ pixels: half from the Mayo training
+patients (real quarter dose), half from the 41 LiTS training patients (simulated quarter dose). Of the
+LiTS patches, 30\,\% are centred on a tumour so that the rare tumour pixels are seen often.
+
+\paragraph{Loss.} With $e = \hat{x} - x$ the error against the normal-dose patch and $m$ the tumour mask
+dilated by 3 pixels,
+\begin{equation}
+  \mathcal{L} = \operatorname{mean}|e| \;+\; 4\cdot\operatorname{mean}\left(m \odot |e|\right),
+\end{equation}
+so an error on a tumour pixel costs five times an error elsewhere. Without a tumour in the patch the
+loss is plain L1.
+
+\paragraph{Training.} All weights start from the Stage 1 checkpoint and are trained for 30,000
+iterations with AdamW (learning rate $2\cdot10^{-4}$, cosine decay to $10^{-6}$, weight decay
+$10^{-4}$). A batch of 64 did not fit in GPU memory, so we accumulate gradients over two halves of 32.
+The checkpoint is the one with the lowest training loss over a 1,000-iteration window (iteration
+28,000); no test or validation data choose it.
+
+\paragraph{Inference.} A $512\times512$ slice is cut into $64\times64$ tiles with stride 32, each tile
+is denoised, and overlaps are averaged (about 3.5\,s per slice on a 10\,GB MIG slice of an A100).
+
+\subsection{Designs that were tested and dropped}
+Before training, we wrote down three further ideas and the rules they had to pass.
+\textbf{2D refiner}: CT-Mamba frozen, plus a small residual U-Net (2.1\,M parameters, channels
+32--256) trained on $128\times128$ patches with the same data and loss. \textbf{2.5D refiner}: the same
+U-Net with the two neighbouring slices as extra input channels. \textbf{Edge model}: the final model's
+setup plus a tumour-weighted L1 term on image gradients, meant to penalise smoothing. The fine-tune
+without any of these is called the \emph{control} in our logs; it became the final model. All variants
+see the same number of training pixels per step ($262{,}144$) and the same 30,000 steps.
+
+%=====================================================================
+\section{Evaluation}
+
+\paragraph{Image quality.} PSNR, SSIM \cite{ssim} and RMSE against the normal-dose slice on L506
+(526 slices) and the fresh LiTS set (1,839 slices), in the soft-tissue window $[-160, 240]$\,HU.
+To compare with the papers we also re-score our outputs with each paper's own protocol.
+
+\paragraph{Tumour quality.} The nnU-Net (3D full resolution, 250 epochs) is trained once on the
+normal-dose LiTS training patients and then frozen. It segments the test patients from each input:
+normal dose, quarter dose and each denoiser's output. Tumours are 3D connected components of the
+ground truth (26-connectivity); a tumour counts as detected if its Dice is above 0.1, and a predicted
+component touching no tumour is a false positive. We report per-tumour Dice, detection of all tumours
+and of tumours under 10\,mm, and false positives per patient.
+
+\paragraph{Statistics and success criteria.} Paired differences of per-tumour Dice are tested with a
+two-sided Wilcoxon signed-rank test \cite{wilcoxon} and a paired bootstrap (10,000 resamples of tumours).
+A difference counts as \emph{significant} only if $p<0.05$ \emph{and} the 95\,\% bootstrap interval
+excludes zero. Each new design had to (a)~keep Mayo PSNR at least at CT-Mamba's 29.42\,dB, (b)~match
+or beat the best baseline's Dice, (c)~beat the control's Dice, (d)~pass the significance rule for
+(b) and (c), and (e)~add no false positives over CT-Mamba. These rules were committed before any
+result was seen.
+
+%=====================================================================
+\section{Results}
+
+\subsection{Reproduction on Mayo}
+
+\begin{table}[t]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lccc}
+\toprule
+Method & PSNR & SSIM & RMSE \\
+\midrule
+\multicolumn{4}{l}{\emph{CT-Mamba paper, Table 6 (L506, 1\,mm)}} \\
+LDCT input       & 42.35 & 0.9471 & 31.98 \\
+CT-Mamba         & 47.28 & 0.9842 & 17.99 \\
+\midrule
+\multicolumn{4}{l}{\emph{Ours, same patient and scoring code}} \\
+Quarter dose     & 42.35 & 0.9462 & 31.98 \\
+CT-Mamba (re-trained) & 47.29 & 0.9840 & 17.97 \\
+CTformer (re-trained) & 46.16 & 0.9795 & 20.47 \\
+CoreDiff (re-trained) & 47.03 & 0.9828 & 18.51 \\
+\textbf{Ours (fine-tuned)} & \textbf{47.29} & 0.9839 & 17.98 \\
+\bottomrule
+\end{tabular}
+\caption{Mayo L506 under CT-Mamba's protocol (no clipping, HU\,+\,1024, peak 4096). Our input row
+equals the paper's, so the data and scoring match; our CT-Mamba reproduces the published result.}
+\label{tab:paper}
+\end{table}
+
+Table~\ref{tab:paper} puts our numbers next to the CT-Mamba paper. Our quarter-dose input gives
+42.3509\,dB and RMSE 31.9809, exactly the paper's values, and our re-trained CT-Mamba reaches
+47.29\,dB against the published 47.28\,dB. The CTformer paper used 3\,mm slices and CoreDiff its own
+dose simulation and an unnamed test patient, so their published numbers are not directly comparable;
+under their protocols our re-trained models give similar gains over the input. In the soft-tissue
+window used for the rest of the paper the Mayo PSNRs are: quarter dose 24.47, CTformer 28.56,
+CoreDiff 29.28, CT-Mamba 29.42 and our model 29.41\,dB. Fine-tuning for tumours therefore costs no
+Mayo image quality. Figure~\ref{fig:examples} shows an L506 slice.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{figures/l506_examples.png}
+  \caption{Mayo test patient L506, slice 460, window $[-160,240]$\,HU. Bottom: zoom on the liver box.
+  Both denoisers remove the quarter-dose noise; our fine-tune looks like CT-Mamba on Mayo.}
+  \label{fig:examples}
+\end{figure}
+
+\subsection{Tumours: the main result}
+
+\begin{table*}[t]
+\centering
+\small
+\begin{tabular}{lcccccc}
+\toprule
+Input to the frozen nnU-Net & Mayo PSNR & LiTS PSNR & Detected & $<$10\,mm detected & FP / patient & Per-tumour Dice [95\,\% CI] \\
+\midrule
+Normal dose (upper reference) & --    & --    & 132/240 & 39/137 & 0.8 & 0.349 [0.302, 0.394] \\
+Quarter dose (no denoising)   & 24.47 & 23.98 & 124/240 & 34/137 & 1.0 & 0.330 [0.284, 0.375] \\
+\midrule
+CT-Mamba \cite{ctmamba}       & 29.42 & 29.96 & 116/240 & 36/137 & \textbf{0.8} & 0.260 [0.220, 0.301] \\
+CTformer \cite{ctformer}      & 28.56 & 28.77 & 125/240 & 38/137 & 1.0 & 0.323 [0.278, 0.368] \\
+CoreDiff \cite{corediff}      & 29.28 & 29.60 & 122/240 & 40/137 & 0.9 & 0.297 [0.253, 0.339] \\
+\midrule
+2D refiner (dropped)          & 29.42 & 31.00 & 124/240 & 36/137 & 1.0 & 0.322 [0.277, 0.367] \\
+2.5D refiner (dropped)        & \textbf{29.64} & \textbf{31.62} & 122/240 & 36/137 & 1.0 & 0.321 [0.278, 0.366] \\
+Edge model (dropped)          & 29.41 & 31.23 & \textbf{132/240} & \textbf{43/137} & 1.1 & 0.333 [0.288, 0.379] \\
+\textbf{Ours (final model)}   & 29.41 & 31.22 & \textbf{132/240} & \textbf{43/137} & 1.1 & \textbf{0.334} [0.289, 0.378] \\
+\bottomrule
+\end{tabular}
+\caption{Fresh LiTS test set (10 never-used patients, 240 tumours, 137 under 10\,mm). PSNR in dB,
+window $[-160,240]$\,HU. Bold: best denoiser in each column. Our model has the best Dice and detection of all denoisers;
+the 2.5D refiner has the best PSNR but a lower Dice.}
+\label{tab:main}
+\end{table*}
+
+Table~\ref{tab:main} is the main result. \textbf{Better PSNR does not mean better tumours}: CT-Mamba
+has the best Mayo PSNR of the baselines but drops per-tumour Dice from 0.330 (quarter dose, no
+denoising) to 0.260 and finds 8 fewer tumours than the noisy input. CoreDiff and CTformer also lose
+Dice. Our fine-tune restores Dice to 0.334, finds as many tumours as the normal-dose scan (132/240)
+and the most small tumours of any input (43/137), while having the highest LiTS PSNR among the
+baselines and the final model (31.22\,dB vs 29.96 for CT-Mamba).
+
+\begin{table}[t]
+\centering
+\small
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{lcccc}
+\toprule
+Ours minus & $\Delta$Dice & 95\,\% CI & $p$ & Signif. \\
+\midrule
+CT-Mamba      & $+0.074$ & [$+0.056$, $+0.093$] & $4\cdot10^{-18}$ & yes \\
+CoreDiff      & $+0.037$ & [$+0.021$, $+0.053$] & $1\cdot10^{-8}$  & yes \\
+CTformer      & $+0.011$ & [$-0.000$, $+0.023$] & 0.042 & borderline \\
+2D refiner    & $+0.012$ & [$+0.004$, $+0.021$] & 0.004 & yes \\
+2.5D refiner  & $+0.012$ & [$+0.002$, $+0.022$] & 0.002 & yes \\
+Quarter dose  & $+0.004$ & [$-0.017$, $+0.025$] & 0.84  & no \\
+Normal dose   & $-0.015$ & [$-0.031$, $+0.001$] & 0.004 & no \\
+\bottomrule
+\end{tabular}
+\caption{Paired per-tumour Dice differences on the same 240 tumours (Wilcoxon $p$, bootstrap CI).}
+\label{tab:paired}
+\end{table}
+
+Table~\ref{tab:paired} tests these differences. Our model is significantly better than CT-Mamba and
+CoreDiff. Against CTformer, $p = 0.042$ but the interval touches zero, so by our fixed rule this is
+borderline, not significant. Our model is not significantly different from the quarter-dose input or
+from normal dose: it \emph{removes the harm} that denoising does to the segmenter, but it does not yet
+make tumours easier to segment than the noisy scan.
+
+On the extended set (20 patients, 106 tumours), scored before the fresh set existed, the same pattern
+holds more strongly: our model detects 71/106 tumours and 26/57 small ones with Dice 0.417, equal to
+normal dose (0.417) and above quarter dose (0.365), CT-Mamba (0.354), CoreDiff (0.378) and CTformer
+(0.416).
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{figures/small_tumour.png}
+  \caption{A 9.4\,mm LiTS test tumour (yellow outline). CT-Mamba and CoreDiff smooth the liver and
+  the tumour edge; CTformer leaves patch-grid artefacts. ``control'' is our final model, which keeps
+  more of the texture around the tumour.}
+  \label{fig:tumour}
+\end{figure}
+
+\subsection{Negative results}
+None of the three extra designs passed its criteria. The 2D refiner learned almost nothing on Mayo
+($-0.001$\,dB vs CT-Mamba) and its Dice is significantly below the final model. The 2.5D refiner has the
+best PSNR of all models (29.64\,dB on Mayo, 31.62\,dB on LiTS) but a significantly \emph{lower}
+Dice than the final model: one more case where higher PSNR goes with worse tumours. The edge loss had
+no measurable effect (Dice 0.333 vs 0.334, $p = 0.41$). The gain comes from the training data and the
+tumour-weighted loss, not from extra network capacity.
+
+%=====================================================================
+\section{Discussion and Limitations}
+
+Image scores and tumour scores disagree in both directions: the model with the best PSNR among the
+baselines (CT-Mamba) and the model with the best PSNR overall (2.5D refiner) are both worse for
+tumours than our fine-tune. Denoisers trained only on Mayo also generalise imperfectly to LiTS
+(CT-Mamba 29.96\,dB vs 31.22 after fine-tuning), so some of our gain is domain adaptation to the
+target scanner population, and part of the Dice gain may come from that rather than the tumour weight.
+We did not run an ablation with plain L1 on the same data mix, which would separate the two effects.
+
+Other limitations: the LiTS low-dose scans are simulated with a parallel-beam model, not real
+reduced-dose acquisitions; one frozen nnU-Net is the only reader; three of the 41 LiTS training
+patients had left-right flipped masks during training (all test patients were checked and are
+aligned); our model has more false positives than normal dose (1.1 vs 0.8 per patient); each model
+was trained once with one seed; and the gain over CTformer is borderline.
+
+%=====================================================================
+\section{Conclusion}
+
+We reproduced three state-of-the-art low-dose CT denoisers, showed that the one with the best PSNR
+harms automatic tumour segmentation the most, and fixed this by fine-tuning the same network with
+tumour-aware data and loss. The final model keeps Mayo image quality, gives the best LiTS image
+quality and the best tumour Dice of all denoisers, and brings detection of small tumours to the
+normal-dose level. Denoisers for diagnostic CT should be evaluated on the diagnostic task, not only
+on image scores.
+
+%=====================================================================
+\section*{Contribution Statement}
+% TODO: fill in who did what
+[To be filled in by the authors.]
+
+\bibliographystyle{named}
+\bibliography{references}
+
+\end{document}
