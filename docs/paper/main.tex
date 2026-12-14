@@ -50,11 +50,11 @@ Department of Computer Science and Engineering, [University name]\\
 Low-dose CT cuts the patient's radiation by 75\,\%, and deep denoisers make the resulting images look
 almost like normal-dose scans. We show that this is not enough: when a tumour segmenter reads the
 denoised scans, the state-of-the-art CT-Mamba model, the best of three recent denoisers by PSNR,
-loses 21\,\% of the tumour Dice (0.330 $\rightarrow$ 0.260, $p<10^{-17}$) on 240 held-out liver
+loses 21\,\% of the tumour Dice (0.330 $\rightarrow$ 0.260) on 240 held-out liver
 tumours. We propose a tumour-aware fine-tuning of CT-Mamba that mixes real Mayo quarter-dose data with
 calibrated simulated low-dose LiTS scans and weights tumour pixels five times higher in the loss. The
 resulting model is the best denoiser we test for finding and outlining tumours: the highest
-per-tumour Dice (0.334, $+28\,\%$ over CT-Mamba), the most tumours detected (132/240, equal to the
+per-tumour Dice (0.334, $+28\,\%$ over CT-Mamba, $p<10^{-17}$), the most tumours detected (132/240, equal to the
 normal-dose scan) and the most small tumours under 10\,mm detected (43/137, more than the normal-dose
 scan's 39). It also gives the best LiTS image quality (31.22\,dB, $+1.3$\,dB over CT-Mamba) and keeps
 CT-Mamba's Mayo image quality, whose published numbers we reproduce exactly.
