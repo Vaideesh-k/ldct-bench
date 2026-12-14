@@ -74,7 +74,13 @@ scan. A denoiser can raise these scores while smoothing away the faint, low-cont
 tumour, because a tumour covers a tiny fraction of the pixels. The question that matters clinically,
 whether the tumour is still there after denoising, is rarely measured.
 
-This project measures it and fixes it. Our contributions are:
+This project measures it and fixes it.
+
+\subsection{Novelty}
+To our knowledge, this is the first work to test the newest low-dose CT denoisers, including the 2025
+state-space model CT-Mamba, on whether a segmenter can still find and outline liver tumours in their
+outputs, and the first to fine-tune such a model specifically for tumour preservation. The novel
+elements are:
 \begin{itemize}
   \item An \textbf{exact reproduction} of CT-Mamba, CTformer and CoreDiff on the Mayo 2016 data. Under
         CT-Mamba's own scoring code our input matches the paper to four decimals and our re-trained
@@ -84,12 +90,15 @@ This project measures it and fixes it. Our contributions are:
   \item A \textbf{tumour-aware fine-tune} of CT-Mamba that is the best denoiser for tumour Dice and detection,
         detects more small tumours than the normal-dose scan, and improves LiTS image quality by
         1.3\,dB, without changing the network.
+  \item A \textbf{per-patient noise calibration} that turns any normal-dose segmentation dataset into
+        realistic low-dose training data matched to real scanner noise (48.2\,HU in the liver).
   \item \textbf{Ablations} showing that the gain comes from the training objective, not from extra
         network capacity: two refiner networks and an edge loss add nothing on top of it.
+  \item \textbf{Pre-registered success criteria}: every rule was committed before any result was seen.
 \end{itemize}
 
 %=====================================================================
-\section{Related Work}
+\section{Literature Review}
 
 \paragraph{Low-dose CT denoising.} RED-CNN \cite{redcnn} introduced a residual encoder-decoder CNN
 for low-dose CT. CTformer \cite{ctformer} is a convolution-free Token2Token dilated vision transformer
@@ -104,8 +113,14 @@ liver lesions \cite{mayo}, but most later denoising papers report only image sco
 task-based view with an automatic reader: nnU-Net \cite{nnunet}, the standard self-configuring
 segmentation baseline, trained on the LiTS benchmark \cite{lits}.
 
+\paragraph{Research gap.} The denoisers above are compared almost only by PSNR, SSIM and RMSE, and
+none of them uses tumour information during training. Whether a better image score means a better
+diagnosis, and how to train a denoiser that keeps tumours, is the gap this work addresses.
+
 %=====================================================================
-\section{Data}
+\section{Proposed Work}
+
+\subsection{Data}
 
 \paragraph{Mayo 2016.} Paired quarter-dose / normal-dose abdominal scans, 1\,mm slices, $512\times512$
 pixels \cite{mayo}. We train on the nine patients L067, L096, L109, L143, L192, L286, L291, L310 and
@@ -126,7 +141,6 @@ further unused patients (1,839 slices, 240 tumours, 137 under 10\,mm) was create
 test set. Test patients are never used for training, tuning or checkpoint choice.
 
 %=====================================================================
-\section{Method}
 
 \begin{figure*}[t]
   \centering
@@ -181,7 +195,7 @@ without any of these is called the \emph{control} in our logs; it became the fin
 see the same number of training pixels per step ($262{,}144$) and the same 30,000 steps.
 
 %=====================================================================
-\section{Evaluation}
+\subsection{Evaluation Protocol}
 
 \paragraph{Image quality.} PSNR, SSIM \cite{ssim} and RMSE against the normal-dose slice on L506
 (526 slices) and the fresh LiTS set (1,839 slices), in the soft-tissue window $[-160, 240]$\,HU.
@@ -337,28 +351,39 @@ practical: the gain comes from \emph{what the network is trained on and for}, no
 so the method adds no cost at inference time.
 
 %=====================================================================
-\section{Discussion and Future Work}
+\section{Conclusion, Future Scope, Limitations and Challenges}
 
-Image scores and tumour scores disagree in both directions: the model with the best PSNR among the
-published baselines (CT-Mamba) and the model with the best PSNR overall (2.5D refiner) are both worse
-for tumours than our fine-tune. This is a strong argument for evaluating denoisers on the diagnostic
-task. Our method is simple, needs no change to the network and no extra inference cost, and the
-per-patient noise calibration makes any segmentation dataset usable for low-dose training.
-
-Natural next steps are validation on real reduced-dose acquisitions instead of simulated ones, a
-reader study with radiologists in addition to nnU-Net, an ablation separating the effect of the LiTS
-data from the tumour weight, and reducing false positives (1.1 per patient vs 0.8 at normal dose),
-for example with a tumour-aware term that also penalises false contrast.
-
-%=====================================================================
-\section{Conclusion}
-
+\subsection{Conclusion}
 We reproduced three state-of-the-art low-dose CT denoisers exactly, discovered that the one with the
 best PSNR harms tumour segmentation the most, and solved this with a tumour-aware fine-tune of the same
-network. The final model is the best denoiser for tumour Dice and detection, detects more small tumours than
-the normal-dose scan, improves LiTS image quality by 1.3\,dB and keeps Mayo image quality. Denoisers for
-diagnostic CT should be trained and evaluated for the diagnosis, and our results show that this is both
-necessary and achievable.
+network. The final model is the best denoiser for tumour Dice and detection, detects more small tumours
+than the normal-dose scan, improves LiTS image quality by 1.3\,dB and keeps Mayo image quality. Image
+scores and tumour scores disagree in both directions: the model with the best PSNR among the published
+baselines and the model with the best PSNR overall (the 2.5D refiner) are both worse for tumours than
+our fine-tune. Denoisers for diagnostic CT should be trained and evaluated for the diagnosis, and our
+results show that this is both necessary and achievable.
+
+\subsection{Future Scope}
+The method needs no change to the network and adds no inference cost, so it transfers directly to
+other denoisers and organs. Next steps are validation on real reduced-dose acquisitions from a
+hospital, a reader study with radiologists in addition to nnU-Net, extension to lung and kidney
+lesions, and a tumour-aware term that also penalises false contrast to reduce false alarms.
+
+\subsection{Limitations}
+The LiTS low-dose scans are simulated (parallel-beam model) rather than real reduced-dose acquisitions.
+One frozen nnU-Net is the only reader. Each model was trained once with one seed. Our model has
+slightly more false positives than normal dose (1.1 vs 0.8 per patient), the effect of the LiTS
+data and of the tumour weight has not yet been separated by an ablation, and three of the 41 LiTS
+training patients were trained with flipped masks.
+
+\subsection{Challenges}
+\textbf{No low-dose liver tumour data exists}, so we built a projection-domain simulator. \textbf{One
+exposure gave noise from 32 to 686\,HU} across patients, which we solved with per-patient
+calibration (all patients within 45.9--51.9\,HU). \textbf{GPU memory}: a batch of 64 patches did not fit,
+solved with gradient accumulation. \textbf{Shared cluster limits}: one GPU per job and a 50\,GB storage
+quota, handled by node-local scratch storage and chained jobs. \textbf{Data quality}: we found and fixed
+left-right flipped masks in part of LiTS and an axis-order error in reading nnU-Net predictions;
+all test patients were verified to be aligned.
 
 %=====================================================================
 \section*{Contribution Statement}
