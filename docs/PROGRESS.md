@@ -520,3 +520,18 @@ Old 20 patients (lits + lits_ext), edge vs control: PSNR 30.91 vs 30.90 and 31.6
 - Paper-protocol re-scoring (job 45540, scripts/paper_protocol.py): under CT-Mamba's own scoring our quarter-dose input = 42.3509 dB / RMSE 31.9809, identical to CT-Mamba paper Table 6 (L506); our CT-Mamba 47.29 vs paper 47.28; final model 47.29 / 0.9839. CTformer (3 mm) and CoreDiff (own simulation, unnamed patient) blocks are not like-for-like.
 - Raw 512x512 slices (job 45545, LDCT_ONLY_SLICES filter): docs/report/figures/raw/ (L506 0430/0460/0490; full, quarter, final model, 2D refiner, CT-Mamba).
 - Correction: final model vs CTformer Dice on lits_fresh, recomputed (scripts/control_paired.py, seed 0): +0.0108, CI [-0.0000006, +0.0227], Wilcoxon p 0.042 -> BORDERLINE, not significant under the fixed two-part rule (earlier note said CI [+0.0001, ...]).
+
+## 15 Dec: final deliverables in the university B.Tech template
+- Report rebuilt in the Mahindra University B.Tech template ("presentation /" folder: template + guidelines):
+  Times New Roman, chapters 16 / side headings 14 / text 12, numbered sections, justified, captions
+  (tables above, figures below) listed in the contents. 36 pages, 25 figures, 10 tables.
+  docs/report_btech/LDCT_Report.docx; generator docs/report_btech/generators/report.js (page numbers
+  read back from a Pages PDF export by locate.py). Roll numbers, supervisor and course code are placeholders.
+- Deck extended to 49 slides (dataset prep, validation strategy, base paper, failed designs, image gallery,
+  references, appendix): docs/report_btech/LDCT_Slides.pptx.
+- New gallery job 47098 (slurm/gallery.sbatch, scripts/export_gallery.py): final model on 10 locked-test
+  LiTS slices chosen by a fixed rule (largest tumour slice per patient + largest tumour < 10 mm), packed
+  with all inputs and nnU-Net outlines into results/gallery (20 MB on the DGX, not committed).
+- Correction: detection rule is "any predicted tumour voxel overlaps the tumour" (detect_eval default,
+  no --min-overlap in any job); the IJCAI draft said Dice > 0.1 and is fixed. Mayo quarter dose is
+  described as Mayo's validated noise insertion, not a real second scan.

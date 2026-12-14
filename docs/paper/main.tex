@@ -51,7 +51,7 @@ Low-dose CT cuts the patient's radiation by 75\,\%, and deep denoisers make the 
 almost like normal-dose scans. We show that this is not enough: when a tumour segmenter reads the
 denoised scans, the state-of-the-art CT-Mamba model, the best of three recent denoisers by PSNR,
 loses 21\,\% of the tumour Dice (0.330 $\rightarrow$ 0.260) on 240 held-out liver
-tumours. We propose a tumour-aware fine-tuning of CT-Mamba that mixes real Mayo quarter-dose data with
+tumours. We propose a tumour-aware fine-tuning of CT-Mamba that mixes Mayo quarter-dose data with
 calibrated simulated low-dose LiTS scans and weights tumour pixels five times higher in the loss. The
 resulting model is the best denoiser we test for finding and outlining tumours: the highest
 per-tumour Dice (0.334, $+28\,\%$ over CT-Mamba, $p<10^{-17}$), the most tumours detected (132/240, equal to the
@@ -91,7 +91,7 @@ elements are:
         detects more small tumours than the normal-dose scan, and improves LiTS image quality by
         1.3\,dB, without changing the network.
   \item A \textbf{per-patient noise calibration} that turns any normal-dose segmentation dataset into
-        realistic low-dose training data matched to real scanner noise (48.2\,HU in the liver).
+        realistic low-dose training data matched to Mayo quarter-dose noise (48.2\,HU in the liver).
   \item \textbf{Ablations} showing that the gain comes from the training objective, not from extra
         network capacity: two refiner networks and an edge loss add nothing on top of it.
   \item \textbf{Pre-registered success criteria}: every rule was committed before any result was seen.
@@ -131,7 +131,7 @@ scans, so we simulate them. Each slice is projected with a parallel-beam Radon t
 photon noise and Gaussian electronic noise ($\sigma_e = 10$ counts) are added to the projections, and
 the slice is reconstructed with filtered back-projection, following \cite{yu2012}. One fixed photon
 count gave added liver noise from 32 to 686\,HU across patients, so we calibrate the exposure
-\emph{per patient} until the added noise in the liver equals 48.2\,HU, the median measured on real
+\emph{per patient} until the added noise in the liver equals 48.2\,HU, the median measured on
 Mayo quarter-dose scans. All 51 simulated patients land between 45.9 and 51.9\,HU.
 
 \paragraph{Splits.} All splits were fixed and committed before any model was scored. Volumes 0--50
@@ -165,7 +165,7 @@ Our final model keeps the CT-Mamba network unchanged and changes only what it le
 (Figure~\ref{fig:pipeline}).
 
 \paragraph{Data mix.} Each batch holds 64 patches of $64\times64$ pixels: half from the Mayo training
-patients (real quarter dose), half from the 41 LiTS training patients (simulated quarter dose). Of the
+patients (quarter dose from Mayo's validated noise insertion), half from the 41 LiTS training patients (simulated quarter dose). Of the
 LiTS patches, 30\,\% are centred on a tumour so that the rare tumour pixels are seen often.
 
 \paragraph{Loss.} With $e = \hat{x} - x$ the error against the normal-dose patch and $m$ the tumour mask
@@ -204,7 +204,7 @@ To compare with the papers we also re-score our outputs with each paper's own pr
 \paragraph{Tumour quality.} The nnU-Net (3D full resolution, 250 epochs) is trained once on the
 normal-dose LiTS training patients and then frozen. It segments the test patients from each input:
 normal dose, quarter dose and each denoiser's output. Tumours are 3D connected components of the
-ground truth (26-connectivity); a tumour counts as detected if its Dice is above 0.1, and a predicted
+ground truth (26-connectivity); a tumour counts as detected if any predicted tumour voxel overlaps it, and a predicted
 component touching no tumour is a false positive. We report per-tumour Dice, detection of all tumours
 and of tumours under 10\,mm, and false positives per patient.
 

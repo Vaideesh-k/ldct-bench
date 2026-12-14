@@ -47,3 +47,6 @@ CT-Mamba (29.41 vs 29.42). dgx_results/final_fresh_edge.md.
 - Nothing queued. All brief steps done; write-up of the report text from these tables and figures.
 
 - Edge model secondary sets (old 20 patients) done: within 0.01 dB PSNR and 0.004 Dice of the control on both halves. Job 42871 finished; no jobs running.
+
+## 15 Dec
+Report (B.Tech template, 36 pages) and 49-slide deck done: docs/report_btech/ and ~/sem7/LDCT_for_team/. Fill in roll numbers, supervisor and course code. Detection-rule wording fixed in the IJCAI draft.
