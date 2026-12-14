@@ -386,7 +386,7 @@ const img = (p, w, h) => new Paragraph({ alignment: AlignmentType.CENTER, spacin
 const TITLE = "Tumour-Aware Fine-Tuning of a State-Space Denoiser for Low-Dose Liver CT";
 const front = [
   C("A Project Report", { size: 28, before: 400 }), C("On", { size: 24 }), C(TITLE, { size: 28, bold: true, after: 240 }),
-  C("BY", {}), C("Vaideesh K  ([Roll No.])", { bold: true }), C("Chervith  ([Roll No.])", { bold: true }), C("Sushan  ([Roll No.])", { bold: true, after: 300 }),
+  C("BY", {}), C("Vaideesh  ([Roll No.])", { bold: true }), C("Manasa  ([Roll No.])", { bold: true }), C("Vallika  ([Roll No.])", { bold: true }), C("Pradyumna  ([Roll No.])", { bold: true }), C("Shriyans  ([Roll No.])", { bold: true }), C("Nidhi  ([Roll No.])", { bold: true, after: 300 }),
   C("Under the supervision of", {}), C("[SUPERVISOR NAME]", { bold: true, after: 300 }),
   C("SUBMITTED IN PARTIAL FULFILLMENT OF THE REQUIREMENTS FOR", { bold: true }), C("DEGREE OF BACHELOR OF TECHNOLOGY", { bold: true }),
   C("PR [XXX]: [PROJECT TYPE] COURSE", { bold: true }),
@@ -399,13 +399,13 @@ const front = [
     "We thank Ecole Centrale School of Engineering, Mahindra University, for access to the DGX A100 computing cluster, without which training the models in this report would not have been possible.",
     "We thank the authors of CT-Mamba, CTformer, CoreDiff and nnU-Net for releasing their code, and the organisers of the 2016 Low Dose CT Grand Challenge (AAPM and Mayo Clinic) and of the LiTS benchmark for making their data public."]
     .map(t => new Paragraph({ children: runs(t), alignment: AlignmentType.JUSTIFIED, spacing: { after: 200, line: 360 } })),
-  new Paragraph({ alignment: AlignmentType.RIGHT, spacing: { before: 400 }, children: runs("Vaideesh K, Chervith, Sushan") }),
+  new Paragraph({ alignment: AlignmentType.RIGHT, spacing: { before: 400 }, children: runs("Vaideesh, Manasa, Vallika, Pradyumna, Shriyans, Nidhi") }),
   new Paragraph({ children: [new PageBreak()] }),
   img(TPL + "image2.png", 300, 43),
   C("Ecole Centrale School of Engineering", { bold: true }), C("Mahindra University", { bold: true }), C("Hyderabad", { bold: true, after: 300 }),
   C("Certificate", { size: 32, after: 300 }),
   new Paragraph({ alignment: AlignmentType.JUSTIFIED, spacing: { line: 400 }, children: [new TextRun({ font: F, size: 24, bold: true,
-    text: `This is to certify that the project report entitled "${TITLE}" submitted by Vaideesh K ([Roll No.]), Chervith ([Roll No.]) and Sushan ([Roll No.]) in partial fulfillment of the requirements of the course PR [XXX], Project Course, embodies the work done by them under my supervision and guidance.` })] }),
+    text: `This is to certify that the project report entitled "${TITLE}" submitted by Vaideesh ([Roll No.]), Manasa ([Roll No.]), Vallika ([Roll No.]), Pradyumna ([Roll No.]), Shriyans ([Roll No.]) and Nidhi ([Roll No.]) in partial fulfillment of the requirements of the course PR [XXX], Project Course, embodies the work done by them under my supervision and guidance.` })] }),
   new Paragraph({ spacing: { before: 1400 }, children: [new TextRun({ text: "([SUPERVISOR NAME] & Signature)", font: F, size: 24, bold: true })] }),
   new Paragraph({ children: runs("Ecole Centrale School of Engineering, Hyderabad.") }),
   new Paragraph({ children: runs("Date:") }),
@@ -431,7 +431,7 @@ fs.writeFileSync(SC + "rep/keys.json", JSON.stringify({ toc: toc.map(x => x[0]),
 
 const border = { style: BorderStyle.SINGLE, size: 4, color: "auto", space: 24 };
 const doc = new Document({
-  creator: "Team 049", title: TITLE,
+  title: TITLE,
   styles: { default: { document: { run: { font: F, size: 24 } } },
     paragraphStyles: [
       { id: "Heading1", name: "Heading 1", basedOn: "Normal", next: "Normal", quickFormat: true, run: { font: F, size: 32, bold: true }, paragraph: { spacing: { before: 200, after: 300 }, keepNext: true, outlineLevel: 0 } },

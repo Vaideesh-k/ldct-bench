@@ -18,9 +18,36 @@ OUT = "/Users/vaideeshk/sem7/LDCT_for_team/LDCT_Slides"
 REPO = "/Users/vaideeshk/sem7/ldct-bench/docs/slides_sample/LDCT_slides_SAMPLE_content.pptx"
 P = Presentation(); P.slide_width = Inches(13.333); P.slide_height = Inches(7.5)
 ORANGE = RGBColor(0xEB, 0x68, 0x34)
+import os, sys
+PARTSEL = int(sys.argv[1]) if len(sys.argv) > 1 else 0
+CUR = [0, "", ""]
+PARTS = {}
+if PARTSEL:
+    os.makedirs("/Users/vaideeshk/sem7/LDCT_for_team/parts", exist_ok=True)
+
+
+def skip():
+    return PARTSEL and CUR[0] != PARTSEL
+
+
+def part(k, name, topic):
+    CUR[:] = [k, name, topic]
+    PARTS[k] = (name, topic)
+    if skip():
+        return
+    s = P.slides.add_slide(P.slide_layouts[6])
+    for (txt, y, sz, col) in [(f"PART {k} OF 6", 2.3, 22, ORANGE), (topic, 2.9, 40, None), (f"Presented by {name}", 4.1, 28, None)]:
+        tf = s.shapes.add_textbox(Inches(0.9), Inches(y), Inches(11.5), Inches(1.0)).text_frame; tf.word_wrap = True
+        tf.text = txt; r = tf.paragraphs[0].runs[0]; r.font.size = Pt(sz); r.font.bold = True
+        if col: r.font.color.rgb = col
+    s.notes_slide.notes_text_frame.text = f"PRESENTER: {name}. Hand-over slide: introduce yourself and your part."
 
 
 def _head(s, title, section):
+    if CUR[1]:
+        tg = s.shapes.add_textbox(Inches(9.2), Inches(0.15), Inches(3.6), Inches(0.4)).text_frame
+        tg.text = f"PART {CUR[0]} · {CUR[1].upper()}"; r = tg.paragraphs[0].runs[0]; r.font.size = Pt(12); r.font.color.rgb = RGBColor(0x88, 0x88, 0x88)
+        tg.paragraphs[0].alignment = 3
     if section:
         st = s.shapes.add_textbox(Inches(0.6), Inches(0.15), Inches(8), Inches(0.4)).text_frame
         st.text = section.upper(); r = st.paragraphs[0].runs[0]; r.font.size = Pt(13); r.font.color.rgb = ORANGE; r.font.bold = True
@@ -36,6 +63,8 @@ def _pic(s, path, x, y, maxw, maxh):
 
 
 def slide(title, bullets, img=None, notes="", big=None, section=None, size=19):
+    if skip():
+        return
     s = P.slides.add_slide(P.slide_layouts[6]); _head(s, title, section)
     w = 5.6 if img else 12.1
     y = 1.6
@@ -53,6 +82,8 @@ def slide(title, bullets, img=None, notes="", big=None, section=None, size=19):
 
 
 def fslide(title, img, caption="", notes="", section=None):
+    if skip():
+        return
     """Full-width image slide."""
     s = P.slides.add_slide(P.slide_layouts[6]); _head(s, title, section)
     _pic(s, img, 0.5, 1.45, 12.3, 5.35 if caption else 5.85)
@@ -63,6 +94,8 @@ def fslide(title, img, caption="", notes="", section=None):
 
 
 def tslide(title, rows, widths, hl=(), notes="", section=None, size=15, foot=None):
+    if skip():
+        return
     s = P.slides.add_slide(P.slide_layouts[6]); _head(s, title, section)
     tbl = s.shapes.add_table(len(rows), len(rows[0]), Inches(0.6), Inches(1.6), Inches(sum(widths)),
                              Inches(0.42 * len(rows))).table
@@ -82,11 +115,13 @@ def tslide(title, rows, widths, hl=(), notes="", section=None, size=15, foot=Non
     s.notes_slide.notes_text_frame.text = "WHAT TO SAY: " + notes
 
 
+CUR[:] = [1, "Pradyumna", "Introduction"]; PARTS[1] = ("Pradyumna", "Introduction")
 # ============================== INTRODUCTION ==============================
 slide("Seeing Small Liver Tumours at a Quarter of the Radiation",
-      ["Tumour-aware AI denoising for low-dose CT", "Team 049: Vaideesh K, Chervith, Sushan",
+      ["Tumour-aware AI denoising for low-dose CT", "Vaideesh, Manasa, Vallika, Pradyumna, Shriyans, Nidhi",
        "Guide: [professor's name]  |  Mahindra University, December 2026"],
       notes="Introduce the team. One line: we make low-dose CT safe for finding small liver tumours.")
+part(1, "Pradyumna", "Introduction")
 slide("Abstract", [
     "Low-dose CT = 75% less radiation, but noisy images hide small tumours",
     "The best AI denoiser by image score (CT-Mamba, 2025) loses 21% of tumour accuracy",
@@ -114,6 +149,7 @@ slide("Novelty", [
     big="What is new in our work", section="Introduction",
     notes="Spend time here: this is what the professor wants to hear. 'To our knowledge' these are new.")
 
+part(2, "Vallika", "Literature Review and Datasets")
 # ============================== LITERATURE ==============================
 slide("Literature review", [
     "RED-CNN (2017): first deep CNN for low-dose CT",
@@ -130,13 +166,6 @@ slide("Base paper we built on: CT-Mamba", [
     "We used the official code, retrained it ourselves, and matched the paper's numbers"],
     section="Literature Review / Base paper", size=17,
     notes="This is the paper our project starts from. Everything we add is on top of their network.")
-fslide("CT-Mamba architecture (unchanged in our final model)", RF + "ctmamba_internals.png",
-       notes="Left to right: lift to 32 channels, wavelet split, one Mamba branch per band, inverse wavelet, add the input back.",
-       section="Literature Review / Base paper")
-fslide("Why a wavelet: noise and organ shape live in different bands", ST + "f_wavelet.png",
-       caption="Our own L506 slice. Noise sits in the detail bands, exactly where a small tumour's soft edge also lives.",
-       notes="This is why a denoiser can wipe out a small tumour: its edge looks like noise.",
-       section="Literature Review / Base paper")
 slide("Surprise: the best-looking denoiser loses tumours", [
     "CT-Mamba has the best image score of the published models",
     "But tumour accuracy drops by 21% (Dice 0.330 → 0.260)",
@@ -180,6 +209,14 @@ tslide("Data splits and validation", [
     section="Dataset Preparation / Validation", size=15,
     notes="If asked about cross-validation: we used independent held-out patient sets instead of k-fold, because one training run takes 11 hours and we could run only one GPU job at a time.")
 
+part(3, "Vaideesh", "Architecture, Proposed Method and Failed Models")
+fslide("CT-Mamba architecture (unchanged in our final model)", RF + "ctmamba_internals.png",
+       notes="Left to right: lift to 32 channels, wavelet split, one Mamba branch per band, inverse wavelet, add the input back.",
+       section="Literature Review / Base paper")
+fslide("Why a wavelet: noise and organ shape live in different bands", ST + "f_wavelet.png",
+       caption="Our own L506 slice. Noise sits in the detail bands, exactly where a small tumour's soft edge also lives.",
+       notes="This is why a denoiser can wipe out a small tumour: its edge looks like noise.",
+       section="Literature Review / Base paper")
 # ============================== PROPOSED WORK ==============================
 fslide("Proposed work: tumour-aware fine-tune of CT-Mamba", RF + "final_pipeline.png",
        notes="Stage 1 is the original model. Stage 2 is ours. Test time uses only the image, no mask.",
@@ -227,6 +264,7 @@ tslide("All designs compared (fresh test set, 240 tumours)", [
     foot=["The gain comes from HOW we train, not from a bigger network: zero extra cost at test time"],
     notes="One table that shows we were thorough.")
 
+part(4, "Manasa", "Results")
 # ============================== RESULTS ==============================
 tslide("Result 0: we reproduced the base paper exactly", [
     ["Mayo L506 (paper's protocol)", "PSNR (dB)", "SSIM", "RMSE"],
@@ -277,6 +315,7 @@ tslide("How sure are we? Paired statistics", [
 fslide("Image score is not tumour score", ST + "f_psnr_dice.png",
        notes="Right = cleaner image, up = better tumour detection. Only ours is high on both.", section="Results")
 
+part(5, "Shriyans", "Visual Results")
 # ============================== IMAGES / OUTPUTS ==============================
 fslide("Outputs on Mayo test patient L506 (1/3)", D + "zoom_L506_0460.png",
        notes="Circle = region enlarged below. CT-Mamba and the refiner look plastic; ours keeps the liver texture.",
@@ -299,6 +338,7 @@ fslide("It holds on a second test set (20 patients, 106 tumours)", RF + "detecti
        caption="Ours: Dice 0.417 = normal dose 0.417; 71 tumours found vs 70 at normal dose.",
        section="Results", notes="Results repeat on new patients, so this is not luck.")
 
+part(6, "Nidhi", "Conclusion and Future Work")
 # ============================== CONCLUSION ==============================
 slide("Conclusion", [
     "AI denoisers must be judged on the diagnosis, not just on image scores",
@@ -331,13 +371,18 @@ slide("References", [
     section="References", size=15, notes="The papers and datasets we used.")
 slide("Thank you", ["Questions?"], big="Clean images. No lost tumours.", notes="Open for questions.")
 
+CUR[:] = [5, "Shriyans", "Backup (Q&A)"]
 # ============================== APPENDIX ==============================
 for n in ["lits_002_0128", "lits_004_0121", "lits_010_0051", "lits_011_0147", "lits_011_0149",
           "lits_022_0034", "lits_029_0030", "lits_045_0027"]:
     fslide(f"Appendix: tumour output, {n.rsplit('_', 1)[0]} slice {n.rsplit('_', 1)[1]}", D + f"gal_{n}.png",
            section="Appendix: all rule-chosen test slices", notes="Backup slide; show if asked for more examples.")
 
-P.save(OUT + ".pptx"); P.save(REPO)
+if PARTSEL:
+    OUT = f"/Users/vaideeshk/sem7/LDCT_for_team/parts/Part{PARTSEL}_{PARTS[PARTSEL][0]}"
+    P.save(OUT + ".pptx")
+else:
+    P.save(OUT + ".pptx"); P.save(REPO)
 
 # ============================== PDF RENDER ==============================
 W, H = P.slide_width / 914400, P.slide_height / 914400
@@ -372,7 +417,7 @@ with PdfPages(OUT + ".pdf") as pdf:
                     if not p.text:
                         continue
                     r = p.runs[0]; sz = (r.font.size or p.font.size) / 12700
-                    col = "#eb6834" if (r.font.color and r.font.color.type is not None) else "#111111"
+                    col = ("#" + str(r.font.color.rgb)) if (r.font.color and r.font.color.type is not None) else "#111111"
                     chars = int(w * 72 / (sz * (0.62 if r.font.bold else 0.52)))
                     for ln in textwrap.wrap(p.text, chars, subsequent_indent="  " if p.text.startswith("•") else ""):
                         fig.text(x / W, 1 - yy / H, ln, fontsize=sz, fontweight="bold" if r.font.bold else "normal",

@@ -535,3 +535,4 @@ Old 20 patients (lits + lits_ext), edge vs control: PSNR 30.91 vs 30.90 and 31.6
 - Correction: detection rule is "any predicted tumour voxel overlaps the tumour" (detect_eval default,
   no --min-overlap in any job); the IJCAI draft said Dice > 0.1 and is fixed. Mayo quarter dose is
   described as Mayo's validated noise insertion, not a real second scan.
+- 15 Dec (later): team changed to Vaideesh, Manasa, Vallika, Pradyumna, Shriyans, Nidhi (report, deck, IJCAI draft). Deck regrouped into 6 presenter parts (55 slides incl. dividers) + one pptx/pdf per presenter in ~/sem7/LDCT_for_team/parts and docs/report_btech/parts.
