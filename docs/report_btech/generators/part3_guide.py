@@ -29,7 +29,7 @@ table([["When", "What", "Pages"],
        ["Hour 2 (1:00–2:00)", "Our method: the loss (with the 4 % → 17 % maths), the data mix, the training setup, and how each choice shows up in the results.", "Hour 2"],
        ["Hour 3 (2:00–3:00)", "Failed designs A, C, D, E; the comparison table; design F. Then the slide-by-slide script, likely questions, and a rehearsal.", "Hour 3"]],
       [3.4 * cm, W - 5.4 * cm, 2.0 * cm])
-h1("Your 12 slides")
+h1("Your 13 slides")
 table([["#", "Slide", "Time", "Main point"],
        ["0", "Divider: Part 3", "10 s", "Introduce yourself and the part"],
        ["1", "CT-Mamba architecture", "1.5 min", "5 steps: features → wavelet → 4 Mamba branches → inverse wavelet → + input"],
@@ -42,9 +42,10 @@ table([["#", "Slide", "Time", "Main point"],
        ["8", "Failed C and D: refiners", "1 min", "Frozen CT-Mamba still erases the tumour"],
        ["9", "All designs compared", "1 min", "Table; F is running"],
        ["10", "In progress: joint architecture F", "45 s", "CT-Mamba now trained too"],
-       ["11", "F: how it is tested", "45 s", "Same budget, criteria fixed before training, results 16 Dec"]],
+       ["11", "F: how it is tested", "45 s", "Same budget, criteria fixed before training, results 16 Dec"],
+       ["12", "F: optimistic PROJECTION", "45 s", "Projected ranges, clearly NOT measured; real numbers 16 Dec"]],
       [1.0 * cm, 5.0 * cm, 1.7 * cm, W - 7.7 * cm])
-p("Total: about 11–12 minutes. If you are given less time, shorten slides 6, 7 and 11 first.")
+p("Total: about 12–13 minutes. If you are given less time, shorten slides 6, 7, 11 and 12 first.")
 story.append(Spacer(1, 10))
 
 # ======================================================== HOUR 1
@@ -214,7 +215,7 @@ table([["Design", "Change", "LiTS PSNR", "Found", "Small", "Dice", "Outcome"],
        ["F. Joint CT-Mamba + 2.5D", "both", "running", "–", "–", "–", "results 16 Dec"]],
       [3.6 * cm, 1.9 * cm, 2.0 * cm, 1.6 * cm, 1.6 * cm, 1.6 * cm, W - 12.3 * cm], hl=[2])
 
-h2("2:35–2:40 · Slides 10–11: design F (in progress)")
+h2("2:35–2:40 · Slides 10–12: design F (in progress) and its projection")
 img(S + "f_joint.png", W, "Design F: CT-Mamba is no longer frozen; both parts are trained together.")
 bl("<b>Idea:</b> C and D failed because CT-Mamba was frozen. F joins CT-Mamba and the 2.5D refiner into one network and "
    "trains <b>both</b> with our recipe: CT-Mamba can learn to keep tumours (like B) and the refiner can add the "
@@ -224,8 +225,21 @@ bl("<b>Idea:</b> C and D failed because CT-Mamba was frozen. F joins CT-Mamba an
    "<b>Criteria fixed before training</b> (written in the repo before it started): F replaces B only if its tumour Dice "
    "is <b>significantly</b> higher than B's (Wilcoxon p &lt; 0.05 and bootstrap CI excluding 0), it beats every "
    "baseline, and it keeps Mayo quality.",
-   "<b>Status:</b> training on the DGX; results due 16 Dec. <b>Do not quote any numbers for F.</b> Say: 'we expect "
-   "better image quality; whether tumour accuracy also improves is what the experiment tests.'")
+   "<b>Status:</b> training on the DGX; results due 16 Dec.")
+h2("Slide 12: the optimistic projection (how to present it)")
+table([["Fresh set (240 tumours)", "B (measured)", "F (projection)", "Where the projection comes from"],
+       ["Mayo L506 PSNR", "29.41 dB", "~29.6 dB", "2.5D refiner D measured 29.64"],
+       ["Liver PSNR", "31.22 dB", "~31.6–31.8 dB", "D measured 31.62 even with CT-Mamba frozen"],
+       ["Tumours found", "132 / 240", "~133–136", "B's training plus neighbour slices"],
+       ["Small (< 10 mm) found", "43 / 137", "~43–46", "same"],
+       ["Tumour Dice", "0.334", "~0.345–0.350", "upper end = normal dose (0.349)"]],
+      [4.0 * cm, 2.6 * cm, 3.0 * cm, W - 9.6 * cm])
+callout("<b>Say it like this:</b> 'These are our <b>optimistic projections</b>, not results. They are estimated from "
+        "two designs we did measure: B for tumours and D for image quality. The real numbers come on 16 December, and "
+        "we fixed the pass criteria before training, so we'll report whatever comes out.'<br/>"
+        "<b>Never</b> call them results or say F 'got' these numbers. <b>The honest most-likely outcome</b> (if asked): "
+        "better image quality than B, tumour Dice about equal to B. A tie is still useful: it shows the architecture "
+        "improves the image without losing tumours.")
 
 h2("2:40–2:50 · Slide-by-slide script (what to say)")
 script = [
@@ -240,7 +254,8 @@ script = [
     ("8 Refiners", "We froze CT-Mamba and added a small network to put the tumour back. Same data, loss and budget as ours. It lost: the frozen network still erases the tumour, and an add-on can't fully bring it back. The 2.5D one had the best PSNR but found 10 fewer tumours."),
     ("9 Table", "So far the gain comes from how we train, at zero extra cost. Row F is a new architecture we're testing now."),
     ("10 F", "F unfreezes CT-Mamba and trains it together with the 2.5D refiner, so the architecture gets the same tumour-aware training."),
-    ("11 F test", "Same budget as our final model, and we wrote the pass criteria before training. Results come on 16 December. Now Manasa will show the results.")]
+    ("11 F test", "Same budget as our final model, and we wrote the pass criteria before training. Results come on 16 December."),
+    ("12 Projection", "These are our optimistic projections for F, not results: better image quality from the neighbour slices, and tumour accuracy up to normal-dose level if it goes well. The measured numbers come on 16 December. Now Manasa will show the results we have measured.")]
 table([["Slide", "Say"]] + [[a, b] for a, b in script], [2.4 * cm, W - 2.4 * cm])
 
 h2("2:50–2:55 · Questions you are likely to get")
@@ -266,14 +281,19 @@ qa("Why 5× and 3 pixels? Did you tune them on the test set?",
 qa("Why 64 × 64 patches?",
    "CT-Mamba's scan tables are fixed to 64 × 64. Full slices are done in overlapping tiles, stride 32, averaged.")
 qa("What are F's results?",
-   "It's still training; results are due 16 December. We fixed the success criteria before it started, so whatever "
-   "comes out, we'll report it honestly.")
+   "It's still training; results are due 16 December. Slide 12 shows our optimistic projection, not a result. We "
+   "fixed the success criteria before it started, so whatever comes out, we'll report it honestly.")
+qa("Where do the projected numbers come from?",
+   "From designs we measured: D (2.5D refiner) gave 29.64 dB on Mayo and 31.62 dB on the liver with CT-Mamba frozen, "
+   "so unfreezing it should do at least as well on image quality; B gave 132 tumours and Dice 0.334, and adding the "
+   "neighbour slices could push towards the normal-dose Dice of 0.349. The most likely real outcome is a Dice about "
+   "equal to B.")
 qa("How do you know it's not luck?",
    "The improvement over CT-Mamba is p = 3.6 × 10⁻¹⁸ on 240 tumours with a 10,000-sample bootstrap, and it repeats on "
    "a second independent set of 20 patients. (Statistics details are in Manasa's part.)")
 
 h2("2:55–3:00 · Rehearsal")
-callout("Close this PDF. Open your 12 slides and present them out loud with a timer, aiming for 11–12 minutes. Then "
+callout("Close this PDF. Open your 13 slides and present them out loud with a timer, aiming for 12–13 minutes. Then "
         "answer three of the questions above without looking. If you stumble on the loss maths or the refiner "
         "argument, re-read those two sections: they are the ones the professor is most likely to push on.")
 h2("Numbers to memorise (only these)")
@@ -287,7 +307,7 @@ table([["What", "Number"],
        ["PSNR", "LiTS 31.22 dB (best denoiser); Mayo 29.41 vs 29.42"],
        ["Refiners", "2.1 M params; C Dice 0.322; D Dice 0.321, PSNR 31.62"],
        ["Hybrid", "59.4 / 197.9 / 61.7 M, not fully trained"],
-       ["F", "52.97 M, running, results 16 Dec: no numbers yet"]],
+       ["F", "52.97 M, running, results 16 Dec. Projection only: ~29.6 / ~31.6–31.8 dB, ~133–136 found, ~43–46 small, Dice ~0.345–0.350"]],
       [4.5 * cm, W - 4.5 * cm])
 
 
