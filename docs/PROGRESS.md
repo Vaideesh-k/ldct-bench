@@ -563,3 +563,5 @@ Old 20 patients (lits + lits_ext), edge vs control: PSNR 30.91 vs 30.90 and 31.6
   for TRAIN_DONE, copies the fp32 best.pth and only then cancels 47108; job 47193 (joint_eval,
   afterany:47108) scores lits_fresh first (~09:30), then L506 (~10:00), then lits and lits_ext.
 - 47191 PREFRESH_DONE 18:08: lits_fresh in dgxa:/tmp (2.3 GB), simulation identical to the stored meta. Home 41 GB.
+
+- 15 Dec 22:30: speaker scripts per presenter (docs/report_btech/LDCT_Speaker_Scripts.pdf, generator make_scripts.py); joint model at it 18000/30000, on track for ~07:00.
