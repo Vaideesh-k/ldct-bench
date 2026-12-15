@@ -556,3 +556,9 @@ Old 20 patients (lits + lits_ext), edge vs control: PSNR 30.91 vs 30.90 and 31.6
 - Report + deck: design F added as ONGOING work, no results claimed (row F "running" in the designs
   table; deck slides "In progress: joint architecture (F)" + "how it is tested" in Part 3; report
   Section 5.2 + Figure 5.1, Table 4.5 row F). Real numbers to be filled in from job 47108 only.
+- Presentation is Wed 16 Dec 10:00; the pipeline's own order (L506 -> convert fresh -> fresh) ends
+  ~11:00. Re-ordered evaluation, nothing else changed (same checkpoint, inference, scoring, criteria):
+  job 47191 (slurm/joint_prefresh.sbatch, CPU on dgxa) pre-builds lits_fresh in dgxa:/tmp (not home)
+  and checks it against the stored meta (scripts/check_same_sim.py); job 47192 (joint_handover) waits
+  for TRAIN_DONE, copies the fp32 best.pth and only then cancels 47108; job 47193 (joint_eval,
+  afterany:47108) scores lits_fresh first (~09:30), then L506 (~10:00), then lits and lits_ext.
