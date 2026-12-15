@@ -549,3 +549,7 @@ Old 20 patients (lits + lits_ext), edge vs control: PSNR 30.91 vs 30.90 and 31.6
 - SUBMITTED: job 47108 (slurm/joint_pipeline.sbatch, a100_2g.10gb): checks, smoke, training, then
   L506 + lits_fresh (primary), lits + lits_ext (secondary). Re-made test inputs are checked against
   the stored simulation meta. Run on node scratch; fp16 best.pth + small files to results/ct_mamba_joint.
+- Job 47108 running: tests/check_joint.py ALL PASSED on the GPU (52,970,008 trainable = CT-Mamba
+  50,826,263 + refiner 2,143,745; iteration-0 output == CT-Mamba; identical patch draws). Memory: 4 x 16
+  micro-batches (control: 2 x 32), same 64 patches per step. 2,645 s per 1,000 iterations (control
+  1,306 s) -> training ~22 h, ends ~06:40 IST 16 Dec; first window loss 0.004031 (control 0.004120).
