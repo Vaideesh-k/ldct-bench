@@ -553,3 +553,6 @@ Old 20 patients (lits + lits_ext), edge vs control: PSNR 30.91 vs 30.90 and 31.6
   50,826,263 + refiner 2,143,745; iteration-0 output == CT-Mamba; identical patch draws). Memory: 4 x 16
   micro-batches (control: 2 x 32), same 64 patches per step. 2,645 s per 1,000 iterations (control
   1,306 s) -> training ~22 h, ends ~06:40 IST 16 Dec; first window loss 0.004031 (control 0.004120).
+- Report + deck: design F added as ONGOING work, no results claimed (row F "running" in the designs
+  table; deck slides "In progress: joint architecture (F)" + "how it is tested" in Part 3; report
+  Section 5.2 + Figure 5.1, Table 4.5 row F). Real numbers to be filled in from job 47108 only.

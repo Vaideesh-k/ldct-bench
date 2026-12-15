@@ -259,10 +259,25 @@ tslide("All designs compared (fresh test set, 240 tumours)", [
     ["B. Tumour-aware fine-tune", "training", "31.22", "132", "43", "0.334", "FINAL MODEL"],
     ["C. 2D refiner", "add-on network", "31.00", "124", "36", "0.322", "worse than B"],
     ["D. 2.5D refiner", "add-on network", "31.62", "122", "36", "0.321", "worse than B"],
-    ["E. Edge loss", "training", "31.23", "132", "43", "0.333", "same as B (p 0.41)"]],
-    [3.4, 2.1, 1.5, 1.1, 1.1, 1.1, 2.4], hl=(2,), section="Models we tried",
-    foot=["The gain comes from HOW we train, not from a bigger network: zero extra cost at test time"],
-    notes="One table that shows we were thorough.")
+    ["E. Edge loss", "training", "31.23", "132", "43", "0.333", "same as B (p 0.41)"],
+    ["F. Joint CT-Mamba + 2.5D refiner", "both", "running", "–", "–", "–", "results 16 Dec"]],
+    [3.4, 2.1, 1.5, 1.1, 1.1, 1.1, 2.4], hl=(2,), section="Models we tried", size=14,
+    foot=["The gain so far comes from HOW we train: zero extra cost at test time. F tests whether an architecture adds to it."],
+    notes="One table that shows we were thorough. Row F is the experiment running now (next slide).")
+fslide("In progress: joint architecture (F)", ST + "f_joint.png",
+       caption="CT-Mamba is no longer frozen: one tumour-weighted loss trains it and the 2.5D refiner together (52.97 M parameters).",
+       section="Models we tried / Ongoing work",
+       notes="Point at the green box: in C and D this part was frozen. Now it learns too.")
+slide("Joint architecture (F): how it is tested", [
+    "C and D failed because CT-Mamba was FROZEN: it still erased faint tumours",
+    "F trains CT-Mamba AND the 2.5D refiner together with our tumour-aware recipe",
+    "Same budget as our final model: same data, same patches, 30,000 iterations, same loss",
+    "Pass criteria fixed BEFORE training: beat the final model's tumour Dice, significantly",
+    "Expected: better image quality (2.5D gave 31.62 dB); tumours at least equal",
+    "Status: training on the DGX A100 (52.97 M parameters); results 16 Dec"],
+    section="Models we tried / Ongoing work", size=19,
+    notes="Say clearly this is running now and results are not in yet. Expected outcome is a hypothesis, not a result. "
+          "If asked: if it wins, it becomes our proposed architecture; if it ties, the final model stays and F shows the architecture neither helps nor hurts.")
 
 part(4, "Manasa", "Results")
 # ============================== RESULTS ==============================
@@ -347,6 +362,7 @@ slide("Conclusion", [
     big="Clean images. No lost tumours.", section="Conclusion", notes="The one-line message.")
 slide("Future scope", [
     "Test on real low-dose scans from a hospital", "Reader study with radiologists",
+    "Finish the joint CT-Mamba + 2.5D refiner experiment (running)",
     "Extend to other organs (lung, kidney)", "Apply the same training idea to other denoisers",
     "Reduce false alarms further"], section="Future Scope", notes="Forward-looking: the method is general.")
 slide("Limitations and challenges", [
