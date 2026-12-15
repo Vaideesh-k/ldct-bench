@@ -280,13 +280,13 @@ slide("Joint architecture (F): how it is tested", [
           "If asked: if it wins, it becomes our proposed architecture; if it ties, the final model stays and F shows the architecture neither helps nor hurts.")
 
 tslide("Design F: optimistic PROJECTION (not measured yet)", [
-    ["Fresh test set (240 tumours)", "Final model B (measured)", "F: optimistic projection", "Basis of the projection"],
+    ["Fresh set (240 tumours)", "B (measured)", "F (projection)", "Basis of the projection"],
     ["Mayo L506 PSNR", "29.41 dB", "~29.6 dB", "2.5D refiner D reached 29.64"],
-    ["Liver PSNR", "31.22 dB", "~31.6–31.8 dB", "D reached 31.62 with a frozen CT-Mamba"],
+    ["Liver PSNR", "31.22 dB", "~31.6–31.8 dB", "D reached 31.62 (frozen CT-Mamba)"],
     ["Tumours found", "132 / 240", "~133–136", "B's training + neighbour slices"],
     ["Small (< 10 mm) found", "43 / 137", "~43–46", "same"],
     ["Tumour Dice", "0.334", "~0.345–0.350", "upper end = normal dose (0.349)"]],
-    [3.6, 2.9, 2.9, 3.6], section="Models we tried / Ongoing work", size=15,
+    [3.4, 2.0, 2.4, 4.3], section="Models we tried / Ongoing work", size=15,
     foot=["PROJECTION ONLY: estimated from designs B and D, not produced by model F. Training ends 16 Dec.",
           "F replaces B only if its measured Dice is significantly higher (criteria fixed before training)."],
     notes="Say clearly: these are our optimistic projections, not results. The real numbers come on 16 December, "
