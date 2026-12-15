@@ -1,6 +1,9 @@
-"""Verdict for the edge-preserving fine-tune (docs/success_criteria_edge.md, fixed before training).
+"""Verdict for a candidate trained with the control's setup, on the fresh test set:
+the edge fine-tune (docs/success_criteria_edge.md) or the joint model (docs/success_criteria_joint.md).
+Same four criteria for both, fixed before either was trained.
 
     python scripts/edge_stats.py --results dgx_results --out dgx_results/final_fresh_edge
+    python scripts/edge_stats.py --cand ct_mamba_joint --results dgx_results --out dgx_results/final_fresh_joint
 
 Inputs (fetched from the DGX into --results):
   <input>_scores_mayo_L506.csv, <input>_scores_lits_fresh.csv   per-slice PSNR/SSIM/RMSE
@@ -16,9 +19,10 @@ import numpy as np
 
 from final_stats import BASELINES, NAMES, boot_mean, load_detect, paired
 
-NAMES = dict(NAMES, ct_mamba_edge="edge model")
-CAND, CONTROL = "ct_mamba_edge", "ct_mamba_control"
-INPUTS = ["full", "quarter"] + BASELINES + [CONTROL, "ct_mamba_refiner", "ct_mamba_refiner25d", CAND]
+NAMES = dict(NAMES, ct_mamba_edge="edge model", ct_mamba_joint="joint model (CT-Mamba + 2.5D refiner)")
+CONTROL = "ct_mamba_control"
+CAND = "ct_mamba_edge"
+INPUTS = ["full", "quarter"] + BASELINES + [CONTROL, "ct_mamba_refiner", "ct_mamba_refiner25d", "ct_mamba_edge"]
 
 
 def scores(results, name, setname):
@@ -34,7 +38,12 @@ def main():
     ap.add_argument("--results", default="dgx_results")
     ap.add_argument("--out", required=True)
     ap.add_argument("--small-mm", type=float, default=10.0)
+    ap.add_argument("--cand", default="ct_mamba_edge", choices=["ct_mamba_edge", "ct_mamba_joint"])
     args = ap.parse_args()
+    global CAND, INPUTS
+    CAND = args.cand
+    if CAND not in INPUTS:
+        INPUTS = INPUTS + [CAND]
     rng = np.random.default_rng(0)
     out = {"image": {}, "detection": {}, "paired": {}, "criteria": {}}
     psnr = {}
@@ -57,8 +66,8 @@ def main():
                                "fp_per_patient": fm, "fp_ci": [flo, fhi], "per_patient_dice": d["summary"]["mean_per_patient_dice"]}
     ok = CAND in D and (CAND, "lits_fresh") in psnr and (CAND, "mayo_L506") in psnr
     if ok:
-        for o in [CONTROL] + BASELINES + ["ct_mamba_refiner", "ct_mamba_refiner25d", "full"]:
-            if o in D:
+        for o in [CONTROL] + BASELINES + ["ct_mamba_refiner", "ct_mamba_refiner25d", "ct_mamba_edge", "full"]:
+            if o in D and o != CAND:
                 assert D[o]["key"] == D[CAND]["key"], f"tumour lists differ: {o}"
                 out["paired"][o] = paired(D[CAND]["dice"], D[o]["dice"], rng)
         mayo = out["image"][CAND]["mayo_L506"]["psnr"]
@@ -77,7 +86,8 @@ def main():
         out["verdict"] = "WIN" if all(c["pass"] for c in crit.values()) else "NOT A WIN"
     json.dump(out, open(args.out + ".json", "w"), indent=1)
 
-    L = ["# Edge model on the fresh test set (criteria: docs/success_criteria_edge.md)", "",
+    doc = "success_criteria_edge.md" if CAND == "ct_mamba_edge" else "success_criteria_joint.md"
+    L = [f"# {NAMES[CAND]} on the fresh test set (criteria: docs/{doc})", "",
          "| input | L506 PSNR | fresh PSNR | detected | < 10 mm | FP/pt | per-tumour Dice [95% CI] | Dice < 10 mm |",
          "|---|---|---|---|---|---|---|---|"]
     for n in INPUTS:
@@ -92,7 +102,7 @@ def main():
         L += ["", "## Criteria", ""]
         for k, c in out["criteria"].items():
             L.append(f"- ({k}) {c['rule']}: {c['value']:.4f} -> {'PASS' if c['pass'] else 'FAIL'}")
-        L += ["", f"**Verdict: {out['verdict']}**", "", "## Paired per-tumour Dice, edge minus other", ""]
+        L += ["", f"**Verdict: {out['verdict']}**", "", f"## Paired per-tumour Dice, {NAMES[CAND]} minus other", ""]
         for o, p in out["paired"].items():
             L.append(f"- vs {NAMES[o]}: {p['mean_difference']:+.4f} [{p['ci_low']:+.4f}, {p['ci_high']:+.4f}], "
                      f"Wilcoxon p {p['wilcoxon_p']:.2g}{' (significant)' if p['significant'] else ''}")

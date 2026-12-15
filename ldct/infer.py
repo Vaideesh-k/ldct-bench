@@ -13,13 +13,15 @@ def _starts(size, patch, stride):
 
 
 def tiled(model, x, patch, stride, batch=64):
-    """Denoise a (1,1,H,W) slice patch by patch and average where patches overlap.
+    """Denoise a (1,C,H,W) slice patch by patch and average where patches overlap.
 
     Used for models trained on small patches that cannot take a whole slice
-    (e.g. CT-Mamba). Slices smaller than one patch are padded, then cropped back.
+    (e.g. CT-Mamba). C > 1 = neighbouring slices as extra input channels (the
+    joint model); the output always has one channel. Slices smaller than one
+    patch are padded, then cropped back.
     """
-    if x.dim() != 4 or x.shape[:2] != (1, 1):
-        raise ValueError(f"tiled() expects one slice shaped (1,1,H,W), got {tuple(x.shape)}")
+    if x.dim() != 4 or x.shape[0] != 1:
+        raise ValueError(f"tiled() expects one slice shaped (1,C,H,W), got {tuple(x.shape)}")
     H, W = x.shape[-2:]
 
     # pad tiny slices up to one patch (copying the edge pixels)
@@ -38,7 +40,7 @@ def tiled(model, x, patch, stride, batch=64):
     with torch.no_grad():
         for i in range(0, len(corners), batch):
             group = corners[i:i + batch]
-            patches = torch.cat([x[..., r:r + patch, c:c + patch] for r, c in group])   # (n,1,P,P)
+            patches = torch.cat([x[..., r:r + patch, c:c + patch] for r, c in group])   # (n,C,P,P)
             out = model(patches).detach().to("cpu", torch.float64)
             for (r, c), o in zip(group, out):
                 total[r:r + patch, c:c + patch] += o[0]

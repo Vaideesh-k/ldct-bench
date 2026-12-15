@@ -24,3 +24,8 @@ modes:
   # edge-preserving fine-tune (added 23 Nov, after the 20-patient verdict; judged on a NEW test set):
   # the control's exact setup + edge_weight x lesion-weighted L1 on image gradients (ldct/tumour_train.py)
   edge: {model: ct_mamba, patch: 64, batch: 64, accum: 2, stage_a: false, init: runs/ct_mamba/best_from11.pth, edge_weight: 1.0}
+  # joint model (added 15 Dec, docs/success_criteria_joint.md): CT-Mamba UNFROZEN + 2.5D refiner, end to end.
+  # The control's exact setup (init, data, identical patch draws, 64 x 64^2 per step, 30,000 iterations,
+  # loss, checkpoint rule); only the network differs. CT-Mamba gets best_from11.pth, the refiner starts
+  # from scratch (zero-initialised head = CT-Mamba's output at iteration 0).
+  joint: {model: ct_mamba_joint, context: 1, patch: 64, batch: 64, accum: 2, stage_a: false, init: runs/ct_mamba/best_from11.pth, init_into: mamba}

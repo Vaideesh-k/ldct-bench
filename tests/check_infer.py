@@ -28,6 +28,16 @@ for H, W in [(128, 128), (100, 77), (513, 512), (40, 50)]:   # even, odd, one ex
     check(f"identity {H}x{W}: same shape and exact values", y.shape == x.shape and torch.equal(x, y))
 
 
+# 3-channel input (joint model: slices z-1, z, z+1), one output channel
+class Middle(nn.Module):
+    def forward(self, x):
+        return x[:, 1:2] * 2
+
+
+x3 = torch.rand(1, 3, 100, 77)
+check("3-channel tiles: one output channel, every pixel exact", torch.equal(tiled(Middle(), x3, 64, 32, 5), x3[:, 1:2] * 2))
+
+
 class AddOne(nn.Module):
     """Adds 1 to every pixel, so every pixel shows whether it was processed."""
     def forward(self, x):

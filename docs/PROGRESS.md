@@ -536,3 +536,16 @@ Old 20 patients (lits + lits_ext), edge vs control: PSNR 30.91 vs 30.90 and 31.6
   no --min-overlap in any job); the IJCAI draft said Dice > 0.1 and is fixed. Mayo quarter dose is
   described as Mayo's validated noise insertion, not a real second scan.
 - 15 Dec (later): team changed to Vaideesh, Manasa, Vallika, Pradyumna, Shriyans, Nidhi (report, deck, IJCAI draft). Deck regrouped into 6 presenter parts (55 slides incl. dividers) + one pptx/pdf per presenter in ~/sem7/LDCT_for_team/parts and docs/report_btech/parts.
+
+## 15 Dec: joint model (architecture test at an equal training budget)
+- Question from the owner: does an architecture change help once the recipe is applied? The refiners
+  sat on a FROZEN CT-Mamba. New: ldct/models/ct_mamba_joint.py = CT-Mamba (unfrozen, init
+  best_from11.pth) + 2.5D refiner U-Net (from scratch, zero head), trained end to end with the
+  control's exact setup (mode `joint` in configs/tumour_train.yaml; identical patch draws, 64 x 64^2
+  per step, 30,000 iterations, same loss and checkpoint rule). Inference: 3 noisy slices, 64 tiles.
+- Criteria fixed before training: docs/success_criteria_joint.md (a-d as for the edge model; d =
+  Dice > control, significant). tests/check_joint.py (DGX), tiled() now takes (1,C,H,W).
+  scripts/edge_stats.py --cand ct_mamba_joint gives the verdict.
+- SUBMITTED: job 47108 (slurm/joint_pipeline.sbatch, a100_2g.10gb): checks, smoke, training, then
+  L506 + lits_fresh (primary), lits + lits_ext (secondary). Re-made test inputs are checked against
+  the stored simulation meta. Run on node scratch; fp16 best.pth + small files to results/ct_mamba_joint.

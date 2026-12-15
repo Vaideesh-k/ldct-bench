@@ -1,0 +1,10 @@
+# CT-Mamba + 2.5D refiner trained end to end (ldct/models/ct_mamba_joint.py, added 15 Dec).
+# Trained only by scripts/train_tumour.py --mode joint (configs/tumour_train.yaml); this file
+# sets how scripts/predict.py runs it: 3 noisy slices in, 64x64 tiles like CT-Mamba.
+model_args: {}
+data:
+  context: 1              # noisy slices z-1, z, z+1 (3 input channels)
+infer:
+  patch: 64               # the CT-Mamba stage only accepts 64x64 inputs
+  stride: 32              # tiles overlap by half (overlaps are averaged), as for CT-Mamba
+  batch: 64

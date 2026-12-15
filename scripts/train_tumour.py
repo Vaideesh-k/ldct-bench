@@ -2,6 +2,7 @@
 
     python scripts/train_tumour.py --mode refiner [--run ct_mamba_refiner] [--iterations N] [--smoke]
     python scripts/train_tumour.py --mode control [--run ct_mamba_control]  [--iterations N] [--smoke]
+    python scripts/train_tumour.py --mode joint   [--run ct_mamba_joint]    (CT-Mamba + 2.5D refiner, end to end)
 
 refiner: ct_mamba_refiner (2D U-Net residual on top of the frozen, precomputed CT-Mamba output)
 control: CT-Mamba itself, initialised from runs/ct_mamba/best_from11.pth, fine-tuned with the
@@ -40,8 +41,9 @@ def build(mode, cfg, device):
     model = build_model(m["model"], **m.get("model_args", {})).to(device)
     if m.get("init"):
         ck = torch.load(resolve(m["init"]), map_location=device)
-        model.load_state_dict(ck["model"])
-        print(f"initialised from {m['init']} (epoch {ck.get('epoch')})", flush=True)
+        part = m.get("init_into")   # joint: the checkpoint is CT-Mamba's, loaded into model.mamba
+        (getattr(model, part) if part else model).load_state_dict(ck["model"])
+        print(f"initialised {part or 'model'} from {m['init']} (epoch {ck.get('epoch')})", flush=True)
     return model
 
 
@@ -59,7 +61,7 @@ def save(obj, path):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--mode", required=True, choices=["refiner", "refiner25d", "control", "edge"])
+    ap.add_argument("--mode", required=True, choices=["refiner", "refiner25d", "control", "edge", "joint"])
     ap.add_argument("--config", default="configs/tumour_train.yaml")
     ap.add_argument("--run")
     ap.add_argument("--iterations", type=int)

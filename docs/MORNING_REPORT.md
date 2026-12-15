@@ -2,6 +2,8 @@
 
 Branch **`final-week`** (pushed after every step). Full log: docs/PROGRESS.md.
 
+**15 Dec update:** joint model (CT-Mamba unfrozen + 2.5D refiner, end to end, control's setup) submitted as job 47108; criteria fixed beforehand in docs/success_criteria_joint.md. Result pending.
+
 ## Steps
 | step | status |
 |---|---|
