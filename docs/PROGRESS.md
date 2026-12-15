@@ -562,3 +562,4 @@ Old 20 patients (lits + lits_ext), edge vs control: PSNR 30.91 vs 30.90 and 31.6
   and checks it against the stored meta (scripts/check_same_sim.py); job 47192 (joint_handover) waits
   for TRAIN_DONE, copies the fp32 best.pth and only then cancels 47108; job 47193 (joint_eval,
   afterany:47108) scores lits_fresh first (~09:30), then L506 (~10:00), then lits and lits_ext.
+- 47191 PREFRESH_DONE 18:08: lits_fresh in dgxa:/tmp (2.3 GB), simulation identical to the stored meta. Home 41 GB.
