@@ -24,3 +24,4 @@ kaggle.json
 .claude/settings.local.json
 dgx_results/*.err
 *.out
+results/diagnostic/cache/
