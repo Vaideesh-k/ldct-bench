@@ -1,0 +1,26 @@
+{
+  "model": "ct_mamba_joint",
+  "test_set": "lits_fresh",
+  "slices": 1839,
+  "window_hu": [
+    -160,
+    240
+  ],
+  "mean": {
+    "psnr": 32.0205165208108,
+    "ssim": 0.9237001977476312,
+    "rmse": 10.392971988241143
+  },
+  "std": {
+    "psnr": 2.381396584730581,
+    "ssim": 0.023298741220565116,
+    "rmse": 2.7260980932827614
+  },
+  "timing": {
+    "slices": 1839,
+    "seconds_per_slice": 3.5767257525286635,
+    "device": "NVIDIA A100-SXM4-40GB MIG 2g.10gb",
+    "epoch": 28000,
+    "checkpoint": "best.pth"
+  }
+}
