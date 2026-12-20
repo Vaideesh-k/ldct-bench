@@ -565,3 +565,5 @@ Old 20 patients (lits + lits_ext), edge vs control: PSNR 30.91 vs 30.90 and 31.6
 - 47191 PREFRESH_DONE 18:08: lits_fresh in dgxa:/tmp (2.3 GB), simulation identical to the stored meta. Home 41 GB.
 
 - 15 Dec 22:30: speaker scripts per presenter (docs/report_btech/LDCT_Speaker_Scripts.pdf, generator make_scripts.py); joint model at it 18000/30000, on track for ~07:00.
+
+- 20 Dec: branch `diagnostic`: where inside CT-Mamba (base model, epoch 237) a small liver tumour is lost. Runs on the Mac (pure-PyTorch selective scan, runtime patches; instrumented forward identical to the wrapper). 44 L067 liver patches x 6 sizes x 3 contrasts, paired identical noise. Result: output keeps 20% of a 2 mm tumour's contrast vs 65% at 15 mm (no-noise control: 29% vs 83%); size-selective suppression mainly in the H/V detail branches and the low-frequency branch. See results/diagnostic/report.md.

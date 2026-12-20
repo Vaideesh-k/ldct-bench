@@ -112,12 +112,12 @@ def main():
                     W = {m: weights(M[m], size) for m in ("disc", "interior", "ring", "region")}
                     row = {"patch": pi, "slice": sl, "x": px, "y": py, "size_mm": d, "contrast_hu": c, "noise": nz, "stage": k}
                     for m in ("disc", "interior", "ring", "region"):
-                        row[f"fp_{m}"] = float(wmean(fp, W[m])[0])
-                    row["noise_region"] = float(wmean(noise_mag[k], W["region"])[0]) if nz == "noisy" else ""
+                        row[f"fp_{m}"] = f"{float(wmean(fp, W[m])[0]):.6g}"
+                    row["noise_region"] = f"{float(wmean(noise_mag[k], W['region'])[0]):.6g}" if nz == "noisy" else ""
                     if k in ("input", "output", "pffn"):               # single-channel image stages: signed HU
                         diff = ((A_k - ref_s[k]).cpu()[0, 0] * HU_SCALE).numpy()
-                        row["hu_kept_disc"] = float(diff[M["disc"]].mean())
-                        row["hu_inserted_disc"] = float(t[M["disc"]].mean())
+                        row["hu_kept_disc"] = f"{float(diff[M['disc']].mean()):.6g}"
+                        row["hu_inserted_disc"] = f"{float(t[M['disc']].mean()):.6g}"
                     else:
                         row["hu_kept_disc"] = row["hu_inserted_disc"] = ""
                     fpw.writerow(row)
