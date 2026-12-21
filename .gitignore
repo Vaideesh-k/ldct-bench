@@ -25,3 +25,5 @@ kaggle.json
 dgx_results/*.err
 *.out
 results/diagnostic/cache/
+results/diagnostic/knockout/cache/
+results/diagnostic/knockout/*.log
