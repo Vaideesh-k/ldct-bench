@@ -152,8 +152,14 @@ def per_slice_bootstrap(split, stats, meth, knob, t_matched, n_boot=2000, seed=0
         Am = fm(ci)
         Ab = M.blend(inputs(S, ci), S["out"][:, ci], t_matched)
         pairs.append((s, Am, Ab))
+    base_folds = O.folds(S["n"], seed=0)
+    in_f1 = np.zeros(S["n"], bool); in_f1[base_folds[0]] = True
+
     def diff(idx):
-        folds = O.folds(len(idx), seed=0)
+        # every copy of a patch stays in its original fold, so a duplicated patch never sits in both
+        # the template-training and the scoring half
+        pos = np.arange(len(idx))
+        folds = (pos[in_f1[idx]], pos[~in_f1[idx]])
         dm = [O.cho(Am[idx], Bm[idx], O.channel_width(s), fold_idx=folds)[2] for s, Am, _ in pairs]
         db = [O.cho(Ab[idx], Bb[idx], O.channel_width(s), fold_idx=folds)[2] for s, _, Ab in pairs]
         return np.array(dm) - np.array(db)

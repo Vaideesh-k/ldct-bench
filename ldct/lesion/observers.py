@@ -4,7 +4,7 @@ Laguerre-Gauss channelized Hotelling observer (LG-CHO), as in the FDA LCD-CT too
 CHO studies: channels u_j(r) = sqrt(2)/a * exp(-pi r^2 / a^2) * L_j(2 pi r^2 / a^2), j = 0..J-1,
 centred on the lesion; a = channel width. Template w = S^-1 (mean_vA - mean_vB) with S the
 average channel covariance of the two classes; d' = (mean tA - mean tB) / sqrt((var tA + var tB)/2)
-on held-out images; AUC from the Mann-Whitney statistic.
+on held-out images, computed per fold and averaged; AUC from the Mann-Whitney statistic.
 
 Non-prewhitening matched filter (NPW): template = mean signal from the training fold, estimated
 from the PAIRED differences A - B (identical noise, so the estimate is nearly noise-free),
@@ -49,27 +49,29 @@ def cho(A, B, a_px, J=10, fold_idx=None, ridge=1e-6):
     vA = A.reshape(n, -1) @ U
     vB = B.reshape(n, -1) @ U
     f1, f2 = fold_idx if fold_idx is not None else folds(n)
-    tA, tB = [], []
+    tA, tB, ds, aucs = [], [], [], []
     for tr, te in ((f1, f2), (f2, f1)):
         dv = (vA[tr] - vB[tr]).mean(0)          # paired: identical noise cancels in the signal estimate
         S = 0.5 * (np.cov(vA[tr].T) + np.cov(vB[tr].T))
         S = S + ridge * np.trace(S) / J * np.eye(J)
         w = np.linalg.solve(S, dv)
-        tA.append(vA[te] @ w); tB.append(vB[te] @ w)
-    tA, tB = np.concatenate(tA), np.concatenate(tB)
-    return tA, tB, _dprime(tA, tB), _auc(tA, tB)
+        a_, b_ = vA[te] @ w, vB[te] @ w
+        tA.append(a_); tB.append(b_); ds.append(_dprime(a_, b_)); aucs.append(_auc(a_, b_))
+    # d' and AUC per fold, then averaged. (Fixed 26 Dec: pooling the two folds' statistics mixed two
+    # templates with different scales/offsets and inflated the variance, so d' fell with lesion size.)
+    return np.concatenate(tA), np.concatenate(tB), float(np.mean(ds)), float(np.mean(aucs))
 
 
 def npw(A, B, fold_idx=None):
     n = len(A)
     a, b = A.reshape(n, -1), B.reshape(n, -1)
     f1, f2 = fold_idx if fold_idx is not None else folds(n)
-    tA, tB = [], []
+    tA, tB, ds, aucs = [], [], [], []
     for tr, te in ((f1, f2), (f2, f1)):
         w = (a[tr] - b[tr]).mean(0)             # paired mean signal (noise cancels)
-        tA.append(a[te] @ w); tB.append(b[te] @ w)
-    tA, tB = np.concatenate(tA), np.concatenate(tB)
-    return tA, tB, _dprime(tA, tB), _auc(tA, tB)
+        a_, b_ = a[te] @ w, b[te] @ w
+        tA.append(a_); tB.append(b_); ds.append(_dprime(a_, b_)); aucs.append(_auc(a_, b_))
+    return np.concatenate(tA), np.concatenate(tB), float(np.mean(ds)), float(np.mean(aucs))
 
 
 def channel_width(d_mm, pixel_mm=0.7):

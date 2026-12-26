@@ -102,3 +102,17 @@ withdrawn. M1 and SOS are unaffected (M1 kept <= 0.8; SOS kept < 0.35).
   effect), lambda 0.01 with k <= 2 and lambda 0.02 with k = 0.5. Largest primary d' gain among them:
   **lambda 0.02, k 0.5 (knob 20.5): +0.019, noise 31.0 HU, max kept 0.91.** This is the M3 setting for the test.
   Final test settings: M1 tau 1.0, M2 rho 1.0, M3 knob 20.5.
+
+### Deviation 4: CHO bug found on the test split (26 Dec 2026, AFTER the first test run)
+The first confirmatory run (all three methods NOT better than blending) exposed a bug: `observers.cho` pooled
+the test statistics of the two cross-validation folds, which use two different templates (different scale and
+offset), inflating the variance. Symptom: d' fell with lesion size (test, unprocessed input: 10 mm 0.35 vs
+3 mm 0.54) while the NPW and contrast kept rose. Fix: d' and AUC are computed per fold and averaged (NPW
+changed the same way; its two templates are nearly identical so it was barely affected). The bootstrap now
+keeps every copy of a patch in its original fold. White-noise check after the fix: ideal 2.36, NPW 2.40,
+CHO 2.36.
+Because the test split had already been scored once, the rerun below is NOT blind. To limit the damage the
+settings are re-chosen on tune with the SAME rules (largest primary CHO d' gain; M3 kept <= 1.1), without
+looking at test numbers for the new settings, and the first run's result is reported alongside.
+Corrected-tune choices: M1 tau = 5.0 (gain -0.007; every tau loses to blending), M2 rho = 0.5 (gain -0.026;
+both rho lose), M3 knob 11.5 = lambda 0.01, k 1.5 (gain +0.011, max kept 0.98).

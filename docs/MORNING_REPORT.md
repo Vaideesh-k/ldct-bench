@@ -4,6 +4,8 @@ Branch **`final-week`** (pushed after every step). Full log: docs/PROGRESS.md.
 
 **15 Dec update:** joint model (CT-Mamba unfrozen + 2.5D refiner, end to end, control's setup) submitted as job 47108; criteria fixed beforehand in docs/success_criteria_joint.md. Result pending.
 
+**26 Dec update (branch `research-small-lesions`):** small-lesion research. Diagnostic (parts 1-3, branch `diagnostic`): CT-Mamba keeps 20% of a 2 mm lesion's contrast vs 65% at 15 mm; Net_low, Net_H and Net_V cancel small blobs; fixed knock-outs and band gates do not beat blending at 2 mm. Post-hoc study (results/lesion_posthoc/report.md): three literature methods on the frozen model, none beats blending; CT-Mamba keeps 96% of 2 mm detectability for a prewhitening observer but 30% for a human-like one, so the lesion is hidden, not erased. Next step needs the DGX: retraining with a capped signal-promoter / detectability loss on model B, confirmed on LiTS.
+
 ## Steps
 | step | status |
 |---|---|
