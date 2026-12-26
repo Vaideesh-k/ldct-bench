@@ -90,3 +90,15 @@ Rule: largest mean primary CHO d' gain over blending at matched noise, on tune.
 Notes:
 - M3 with lambda = 0 (plain MSE, no signal promoter) learned almost no correction (noise 30.8 HU, d' unchanged), so it is reported as an ablation only.
 - The tune gains are about the size of the d' estimation noise at n = 85 (d' is not even monotonic in lesion size on tune), so only the test result with its slice bootstrap counts.
+
+### Deviation 3 (recorded before any test result): M3 overshoot
+On tune, M3 with lambda = 0.05 amplifies lesions beyond the inserted contrast (kept 1.7 for 10 mm at -20 HU
+at k = 1, 2.3 at k = 1.5): the linear signal-promoter term rewards making dark blobs darker. A method that
+changes lesion HU this way is not acceptable even if d' rises. Added rule, applied on tune: a setting is
+eligible only if contrast kept <= 1.1 for every size and contrast. Smaller lambdas (0.01, 0.02) are trained on
+tune and the eligible M3 setting with the largest primary d' gain is chosen. The lambda = 0.05 choice above is
+withdrawn. M1 and SOS are unaffected (M1 kept <= 0.8; SOS kept < 0.35).
+- Result of deviation 3 on tune (knob = lambda*1000 + k): eligible settings are lambda 0 (all k; no measurable
+  effect), lambda 0.01 with k <= 2 and lambda 0.02 with k = 0.5. Largest primary d' gain among them:
+  **lambda 0.02, k 0.5 (knob 20.5): +0.019, noise 31.0 HU, max kept 0.91.** This is the M3 setting for the test.
+  Final test settings: M1 tau 1.0, M2 rho 1.0, M3 knob 20.5.

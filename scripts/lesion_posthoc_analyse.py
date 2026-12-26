@@ -23,7 +23,7 @@ BLEND_T = np.round(np.arange(0, 1.0001, 0.05), 2)
 TAUS = (1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0, 5.0)
 PRIMARY = [(2, -20), (3, -20), (4, -20)]
 GATE_K = (0.5, 1.0, 1.5, 2.0)
-GATE_LAMS = (0.0, 0.05)
+GATE_LAMS = (0.0, 0.01, 0.02, 0.05)
 WIN = (-160.0, 240.0)
 
 
@@ -87,8 +87,8 @@ def method_outputs(S, stats):
         if corr is None:
             continue
         for kk in GATE_K:
-            # knob encodes both: lam * 100 + k  (e.g. 5.5 = lam 0.05, k 0.5; 1.0 = lam 0, k 1)
-            yield "gate", round(lam * 100 + kk, 3), (lambda ci, kk=kk, corr=corr: S["out"][:, ci] + kk * corr[:, ci])
+            # knob encodes both: lam * 1000 + k  (e.g. 50.5 = lam 0.05, k 0.5; 1.0 = lam 0, k 1)
+            yield "gate", round(lam * 1000 + kk, 3), (lambda ci, kk=kk, corr=corr: S["out"][:, ci] + kk * corr[:, ci])
     yield "input", 0.0, (lambda ci: inputs(S, ci))
 
 
@@ -188,7 +188,7 @@ def main():
     ap.add_argument("split", choices=["tune", "test"])
     ap.add_argument("--m1-tau", type=float)
     ap.add_argument("--sos-rho", type=float)
-    ap.add_argument("--m3-knob", type=float, help="gate knob = lam*100 + k, chosen on tune")
+    ap.add_argument("--m3-knob", type=float, help="gate knob = lam*1000 + k, chosen on tune")
     a = ap.parse_args()
     tune_stats = M.residual_stats(load("tune")["quarter"] - load("tune")["out"][:, 0])
     rows, S, stats = evaluate(a.split, tune_stats)   # residual noise model always from TUNE
