@@ -27,3 +27,9 @@ dgx_results/*.err
 results/diagnostic/cache/
 results/diagnostic/knockout/cache/
 results/diagnostic/knockout/*.log
+# post-hoc lesion study: small results only
+!results/lesion_posthoc/
+results/lesion_posthoc/cache/
+results/lesion_posthoc/*.log
+*.npz
+*.pt
