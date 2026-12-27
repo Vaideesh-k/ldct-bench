@@ -48,7 +48,7 @@ condenses the small-lesion review (reports/Preserving small lesions in LDCT.md, 
 - **RED-CNN** (Chen et al. 2017): residual encoder-decoder CNN for LDCT.
 - **CTformer** (Wang et al., Phys Med Biol 2023): convolution-free Token2Token dilated vision transformer on overlapping
   patches. *Our best baseline on tumour Dice (0.416, extended set).*
-- **CoreDiff** (Gao et al., IEEE TMI 2023): generalised (cold) diffusion that starts from the low-dose image and
+- **CoreDiff** (Gao et al., IEEE TMI 2024): generalised (cold) diffusion that starts from the low-dose image and
   uses **neighbouring slices as context**. It gave the most accurate lesion HU among its comparators.
 - **CT-Mamba** (Li et al., Comput Med Imaging Graph 2025): convolutions + Mamba state-space blocks + a noise-power-spectrum loss. Best PSNR of the
   three on Mayo L506.
